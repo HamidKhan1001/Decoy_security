@@ -4,7 +4,8 @@
   "description": "Opens suspicious links in a safe room with fake bait data and shows where the bait goes.",
   "scripts": {
     "test": "node --test test/*.test.js",
-    "start": "node server.js"
+    "start": "node server.js",
+    "demo": "node demo/run-demo.mjs"
   },
   "keywords": [
     "phishing",
