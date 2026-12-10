@@ -1,4 +1,4 @@
-:root{--bg:#0e1116;--panel:#151a22;--line:#252c38;--text:#d9dee7;--dim:#8b95a5;--acc:#6aa7ff;--ok:#3fb6a0;--warn:#e0b04a;--bad:#e5766b;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+:root{--bg:#0a0a0b;--panel:#121214;--line:#26262a;--text:#ececee;--dim:#8e8e95;--acc:#ffffff;--ok:#e8e8ea;--warn:#b5b5ba;--bad:#ffffff;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
 .shell{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
 nav{border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
@@ -54,3 +54,10 @@ a{color:var(--acc)}.btn{text-decoration:none;color:#07101f}table.nf td:first-chi
 .cards .card{background:#fff;border:1px solid #e6e1d6;border-radius:12px;padding:16px;text-align:center;color:#6b6880}
 .cards .card .word{font-size:40px;font-weight:800;color:#1d1b2e}
 .ok{color:#1f8a4c}
+
+/* monochrome verdicts */
+.banner{border-radius:12px}.banner.BLOCK{background:#fff!important;color:#0a0a0b!important;border-color:#fff!important}.banner.BLOCK *{color:#0a0a0b!important}
+.banner.WARN{background:repeating-linear-gradient(135deg,#17171a 0 10px,#1d1d21 10px 20px)!important;border:1.5px dashed #fff!important;color:#fff!important}
+.banner.ALLOW,.banner.INCONCLUSIVE{background:#121214!important;border:1px solid #3a3a40!important;color:#fff!important}
+button:not(.ghost):not(.danger){background:#fff;color:#0a0a0b;border:1px solid #fff}button:not(.ghost):not(.danger):hover{background:#d9d9dd}
+.cards .card{background:#121214;border-color:#26262a;color:#8e8e95}.cards .card .word{color:#fff}.ok{color:#fff;text-decoration:underline}
