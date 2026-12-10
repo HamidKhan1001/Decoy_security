@@ -54,7 +54,8 @@ app.use((req, res, next) => {
       if (!req.path.startsWith('/api/') || req.path === '/api/extension/pair' || !tokenOk(req.headers['x-decoy-token'])) return res.status(401).json({ error: 'The extension is not paired. Open the Decoy app, go to "Browser extension" and copy the pairing code into the extension settings.' });
     } else if (o && !okHost.has(o.replace(/^https?:\/\//, ''))) return res.status(403).send('Bad origin');
   }
-  res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'");
+  const sb = process.env.SUPABASE_URL ? new URL(process.env.SUPABASE_URL).host : ''; // the live feed talks to Supabase Realtime directly
+  res.setHeader('Content-Security-Policy', "default-src 'self'; connect-src 'self'" + (sb ? ` wss://${sb} https://${sb}` : '') + "; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'");
   res.setHeader('X-Content-Type-Options', 'nosniff');
   next();
 });
