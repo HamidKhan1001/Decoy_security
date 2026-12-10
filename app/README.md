@@ -15,6 +15,12 @@ Covers the job limiter, signed reports (tampering is caught), bait matching acro
 private-address blocking, link look-alike checks and the scam registry. The browser scans themselves
 are checked by running the /lab pages.
 
+## Demo (one command)
+    cd app && npm run demo            # plays the whole demo by itself, with captions
+    npm run demo -- --step            # waits for Enter before each step, so you can talk over it
+Starts the app if needed, opens a browser with the extension already paired, then runs a fake bank (BLOCK),
+a fake "verify you are human" box (BLOCK), an honest page (ALLOW), the Supabase proof and the live feed.
+
 ## Safety
 - No real malware is ever used. The Attack Lab (/lab/*) is harmless fake pages served from this computer.
 - Downloads go to data/quarantine (mode 600), are hashed and parsed, never opened or run.
