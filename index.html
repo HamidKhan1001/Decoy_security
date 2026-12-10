@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Decoy: let the scam rob a fake you</title>
+<style>*{box-sizing:border-box}body{margin:0;font:17px/1.55 system-ui,sans-serif;color:#1d1b2e;background:#fbf8f2}header{background:linear-gradient(135deg,#1B1A17,#3b2f8f);color:#F3EBDD;padding:56px 24px;text-align:center}h1{font-size:44px;margin:0 0 8px;letter-spacing:-1px}header p{font-size:20px;opacity:.9;max-width:640px;margin:8px auto}main{max-width:760px;margin:0 auto;padding:24px}.btn{display:inline-block;background:#E8A317;color:#1B1A17;font-weight:700;padding:14px 22px;border-radius:12px;text-decoration:none;margin:6px 8px 6px 0}.btn.g{background:#ece8f7;color:#3b2f8f}h2{margin:34px 0 8px}ol li{margin:10px 0}.box{background:#fff;border:1px solid #e6e1d6;border-radius:14px;padding:16px 20px;margin:14px 0}code{background:#f1ede3;padding:2px 6px;border-radius:6px}.note{color:#6b6880;font-size:15px}</style></head><body>
+<header><h1>Decoy</h1><p>A browser extension that sends a <b>fake you</b> to open suspicious links and files first, so the real you stays safe.</p><p>
+<a class="btn" href="Decoy-Extension.zip" download>Download the extension</a><a class="btn g" href="Decoy-Full-App.zip" download>Full app + installer (Mac)</a></p></header>
+<main>
+<div class="box"><b>What it does.</b> It opens a link in a safe room with fake data (fake password, card, phone, wallet), watches where that data goes, and tells you <b>BLOCK / WARN / ALLOW</b> with a signed report. It also checks downloads, pictures and QR codes. It only looks at links and downloaded files.</div>
+<h2>Install in 4 steps (Chrome, Edge, Brave)</h2>
+<ol><li><b>Download</b> the full app (the second button) and unzip it. Double-click <code>Install-Decoy.command</code>. It needs <a href="https://nodejs.org">Node.js</a> and Chrome or Edge.</li>
+<li>Open <code>chrome://extensions</code> and turn on <b>Developer mode</b>.</li>
+<li>Click <b>Load unpacked</b> and choose the <code>extension</code> folder inside the unzipped download.</li>
+<li>Open <code>http://127.0.0.1:4177/#/extension</code>, copy the pairing code into the extension's settings, tick consent, Save.</li></ol>
+<p class="note">Chrome does not allow installing a zip directly outside its store, which is why it is loaded as an unpacked extension. A Chrome Web Store version is planned.</p>
+<h2>Honest limits</h2>
+<ul><li>The extension needs the Decoy app running on your computer; the safe-room check takes about 10 to 15 seconds.</li><li>It is not a virus scanner. ALLOW means "these checks found nothing", never "safe".</li><li>Only check links you are allowed to check.</li></ul>
+<p class="note">Source code: <a href="https://github.com/HamidKhan1001/Decoy_security">github.com/HamidKhan1001/Decoy_security</a></p>
+</main></body></html>
