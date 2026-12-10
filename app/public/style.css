@@ -50,3 +50,7 @@ tr.leak td{background:#2a1b1b}tr.ok td:last-child{color:var(--dim)}.mono-s{font:
 @media print{nav,.actions,.noprint{display:none!important}.shell{display:block}body{background:#fff;color:#000}:root{--bg:#fff;--panel:#fff;--line:#ccc;--text:#000;--dim:#444}main{max-width:none;padding:0}details{display:block}details>*{display:block}.shots img{max-width:260px}}
 
 a{color:var(--acc)}.btn{text-decoration:none;color:#07101f}table.nf td:first-child,table.nf td:nth-child(3){white-space:nowrap}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:14px 0}
+.cards .card{background:#fff;border:1px solid #e6e1d6;border-radius:12px;padding:16px;text-align:center;color:#6b6880}
+.cards .card .word{font-size:40px;font-weight:800;color:#1d1b2e}
+.ok{color:#1f8a4c}

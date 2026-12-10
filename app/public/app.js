@@ -200,10 +200,34 @@ function how() {
     h('h2', {}, 'What this tool does NOT do'), h('ul', { class: 'dim' }, h('li', {}, 'It does not give a "risk score" and never calls a site "malicious" without observed evidence.'), h('li', {}, 'It cannot see what a server does after it receives data.'), h('li', {}, 'Clever scams can detect scanners or wait. A clean result is not a guarantee.'), h('li', {}, 'This is the browser-side prototype. The Android app (system-wide install check with a virtual phone) is the next step.')), legend());
 }
 
+async function scamsPage() {
+  const d = await api('/api/scams');
+  const copy = async (id, b) => { const t = await fetch('/api/scams/' + id + '/abuse-report').then(r => r.text()); try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => b.textContent = 'Copy report text', 1800); };
+  show(h('h1', {}, 'Scam registry'), h('p', { class: 'lead' }, 'Every link or file Decoy caught (BLOCK or WARN), the trick it used, and a ready-to-send report for the web host, domain registrar or app store.'),
+    h('div', { class: 'actions' }, h('a', { class: 'btn', href: '/api/scams/export.csv' }, 'Download CSV'), h('span', { class: 'dim small' }, `${d.total} caught so far`)),
+    d.techniques.length ? h('div', {}, h('h2', {}, 'Scam tricks seen'), table(['Trick', 'Times'], d.techniques.map(t => [t.technique, String(t.count)]))) : null,
+    h('h2', {}, 'Caught links and files'),
+    d.items.length ? table(['When', 'Verdict', 'Target', 'Tricks', ''], d.items.map(s => [new Date(s.created).toLocaleString(), s.decision, h('a', { href: '#/run/' + s.id }, s.target.slice(0, 70)), s.techniques.join(', ') || s.reason, (() => { const b = h('button', { class: 'ghost' }, 'Copy report text'); b.onclick = () => copy(s.id, b); return b; })()])) : h('p', { class: 'dim' }, 'Nothing caught yet. Scan a link from the Attack lab to fill this in.'));
+}
+async function supabasePage() {
+  const o = await api('/api/cloud/overview');
+  if (!o.enabled) { show(h('h1', {}, 'Supabase'), h('p', { class: 'lead' }, 'Cloud saving is off. Put SUPABASE_URL and SUPABASE_SERVICE_KEY in app/.env and restart the app.')); return; }
+  const out1 = h('div', { class: 'note' }), out2 = h('div', { class: 'note' });
+  const b1 = h('button', {}, 'Try to save a BLOCK with no proof'), b2 = h('button', { class: 'ghost' }, 'Read the data with only the public key');
+  b1.onclick = async () => { b1.disabled = true; out1.textContent = 'Asking the database…'; try { const r = await post('/api/cloud/try-unproven-block', {}); out1.replaceChildren(r.error ? h('span', { class: 'err' }, r.error) : r.refused ? h('div', {}, h('b', { class: 'ok' }, 'REFUSED by the database. '), `Rule: ${r.constraint || r.code}. A BLOCK must rest on something we observed. Nothing was written.`) : h('span', { class: 'err' }, r.note)); } catch (e) { out1.textContent = e.message; } b1.disabled = false; };
+  b2.onclick = async () => { b2.disabled = true; out2.textContent = 'Asking with the public key…'; try { const r = await api('/api/cloud/anon-check'); out2.replaceChildren(h('div', {}, h('b', { class: r.scansVisibleToAnon === 0 ? 'ok' : 'err' }, `Public key sees ${r.scansVisibleToAnon} of ${r.scansInDatabase} saved scans. `), 'Row-level security hides every row from anyone who is not the signed-in owner.')); } catch (e) { out2.textContent = e.message; } b2.disabled = false; };
+  show(h('h1', {}, 'Supabase: live proof'), h('p', { class: 'lead' }, `Real data from the project ${o.project}. Every finished check is saved with its signed report.`),
+    h('div', { class: 'cards' }, h('div', { class: 'card' }, h('div', { class: 'word' }, String(o.scans)), 'signed reports saved'), h('div', { class: 'card' }, h('div', { class: 'word' }, String(o.findings)), 'findings stored'), h('div', { class: 'card' }, h('div', { class: 'word' }, String(o.blocks)), 'BLOCK findings (each with observed proof)')),
+    h('h2', {}, '1. Postgres: the latest saved reports'),
+    o.latest.length ? table(['When', 'Type', 'Target', 'Verdict', 'Report hash'], o.latest.map(r => [new Date(r.created_at).toLocaleString(), r.kind, String(r.target).slice(0, 60), r.decision, h('span', { class: 'mono small' }, String(r.report_sha256).slice(0, 14) + '…')])) : h('p', { class: 'dim' }, 'Nothing saved yet. Run a scan.'),
+    h('h2', {}, '2. The database enforces "no proof, no BLOCK"'), h('p', { class: 'small dim' }, 'A CHECK rule in Postgres: severity <> \'block\' OR level = \'observed\'.'), h('div', { class: 'actions' }, b1), out1,
+    h('h2', {}, '3. Row-level security'), h('div', { class: 'actions' }, b2), out2,
+    h('h2', {}, '4. Storage and Realtime'), h('ul', {}, h('li', {}, o.bucket ? `Private bucket "${o.bucket.name}" exists (public: ${o.bucket.public ? 'yes' : 'no'}, ${o.bucket.limitMB} MB per file). Screenshot uploads are not built yet.` : 'Bucket not found.'), h('li', {}, 'Realtime is switched on for the scans table. The live feed in the extension is not built yet.')));
+}
 async function route() {
   clearTimeout(timer); const [, name, arg] = (location.hash || '#/').split('/');
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.r === (name || 'home') || (name === 'run' && a.dataset.r === 'history')));
-  try { if (!name) await home(); else if (name === 'lab') await lab(); else if (name === 'apk') apkLab(); else if (name === 'files') filesLab(); else if (name === 'extension') await extPage(); else if (name === 'history') await history(); else if (name === 'how') how(); else if (name === 'run') await runPage(arg); else await home(); }
+  try { if (!name) await home(); else if (name === 'lab') await lab(); else if (name === 'apk') apkLab(); else if (name === 'files') filesLab(); else if (name === 'extension') await extPage(); else if (name === 'scams') await scamsPage(); else if (name === 'supabase') await supabasePage(); else if (name === 'history') await history(); else if (name === 'how') how(); else if (name === 'run') await runPage(arg); else await home(); }
   catch (e) { show(h('div', { class: 'err' }, e.message)); }
   window.scrollTo(0, 0);
 }
