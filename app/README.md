@@ -1,4 +1,4 @@
-# Privacy Lab: Link Gate (working name)
+# Decoy: let the scam rob a fake you
 
 Paste a link. A disposable browser (pretending to be an Android phone) opens it, gets fake bait data
 (password, card, token, clipboard wallet, hidden-field details, location), acts like a user, and records
@@ -8,6 +8,12 @@ where the bait goes. Verdict: BLOCK / WARN / ALLOW / INCONCLUSIVE, with a signed
     cd app && npm install && npm start      # then open http://127.0.0.1:4177
 Needs Node 20+. Playwright is pinned to 1.57.0 to match the Chromium already cached on this machine
 (`npx playwright install chromium` if missing). APK checks use Android SDK build-tools (aapt2, apksigner).
+
+## Tests
+    cd app && npm test      # node's built-in test runner, no extra packages
+Covers the job limiter, signed reports (tampering is caught), bait matching across encodings,
+private-address blocking, link look-alike checks and the scam registry. The browser scans themselves
+are checked by running the /lab pages.
 
 ## Safety
 - No real malware is ever used. The Attack Lab (/lab/*) is harmless fake pages served from this computer.
