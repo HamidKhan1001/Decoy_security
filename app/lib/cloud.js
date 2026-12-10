@@ -1,11 +1,13 @@
 // Saves finished, signed reports to Supabase (best effort: a cloud problem never breaks a scan).
 // Uses the service key, which stays on this computer in app/.env and is never sent to the browser or the extension.
+import fs from 'node:fs';
+import path from 'node:path';
 const URLB = () => (process.env.SUPABASE_URL || '').replace(/\/$/, '');
 const KEY = () => process.env.SUPABASE_SERVICE_KEY || '';
 export const cloudOn = () => !!(URLB() && KEY());
 const H = (extra = {}) => ({ apikey: KEY(), Authorization: 'Bearer ' + KEY(), 'Content-Type': 'application/json', ...extra });
 
-export async function pushRun(run) {
+export async function pushRun(run, shotsDir) {
   if (!cloudOn()) return { skipped: true };
   const rep = run.report; if (!rep || !rep.integrity) return { skipped: true };
   const v = rep.verdict || {};
@@ -16,7 +18,9 @@ export async function pushRun(run) {
   const fs = (rep.findings || rep.flags || []).filter(f => f.rule && f.severity).map(f => ({ scan_id: saved.id, rule: String(f.rule).slice(0, 60), severity: f.severity, level: f.level === 'reported' ? 'inferred' : (['observed', 'inferred', 'not_verified'].includes(f.level) ? f.level : 'inferred'), title: String(f.title || f.rule).slice(0, 300), detail: f.detail ? String(f.detail).slice(0, 1500) : null }));
   await fetch(`${URLB()}/rest/v1/findings?scan_id=eq.${saved.id}`, { method: 'DELETE', headers: H() });
   if (fs.length) { const fr = await fetch(`${URLB()}/rest/v1/findings`, { method: 'POST', headers: H(), body: JSON.stringify(fs) }); if (!fr.ok) throw new Error('findings save failed: ' + fr.status + ' ' + (await fr.text()).slice(0, 200)); }
-  return { id: saved.id, findings: fs.length };
+  const evidence = await uploadEvidence(run, shotsDir).catch(e => ({ error: String(e.message || e).slice(0, 160) }));
+  await broadcast('scan-finished', { kind: row.kind, decision: row.decision, findings: fs.length, at: new Date().toISOString() }).catch(() => {});
+  return { id: saved.id, findings: fs.length, evidence };
 }
 export async function cloudCount() {
   if (!cloudOn()) return null;
@@ -53,3 +57,43 @@ export async function anonCheck() {
   const total = await count('scans');
   return { enabled: true, status: r.status, scansVisibleToAnon: Array.isArray(j) ? j.length : 0, findingsVisibleToAnon: Array.isArray(f) ? f.length : 0, scansInDatabase: total };
 }
+
+// ---- Supabase Storage: the signed report and screenshots go in the private "evidence" bucket ----
+const putObject = async (objPath, body, type) => {
+  const r = await fetch(`${URLB()}/storage/v1/object/evidence/${objPath}`, { method: 'POST', headers: { apikey: KEY(), Authorization: 'Bearer ' + KEY(), 'Content-Type': type, 'x-upsert': 'true' }, body });
+  if (!r.ok) throw new Error('storage upload failed: ' + r.status + ' ' + (await r.text()).slice(0, 160));
+};
+export async function uploadEvidence(run, shotsDir) {
+  const base = `scans/${run.id}`; const files = [];
+  await putObject(`${base}/report.json`, JSON.stringify(run.report, null, 2), 'application/json'); files.push('report.json');
+  const shots = (run.report.evidence || []).filter(e => e.kind === 'screenshot' && e.name && shotsDir);
+  for (const e of shots.slice(0, 2)) {
+    const f = path.join(shotsDir, path.basename(e.name));
+    if (fs.existsSync(f)) { await putObject(`${base}/${path.basename(e.name)}`, fs.readFileSync(f), 'image/png'); files.push(path.basename(e.name)); }
+  }
+  return { files };
+}
+export async function listEvidence() {
+  if (!cloudOn()) return { enabled: false };
+  const ls = async prefix => { const r = await fetch(`${URLB()}/storage/v1/object/list/evidence`, { method: 'POST', headers: H(), body: JSON.stringify({ prefix, limit: 50, sortBy: { column: 'created_at', order: 'desc' } }) }); const j = await r.json(); return Array.isArray(j) ? j : []; };
+  const folders = await ls('scans'); const out = [];
+  for (const f of folders.slice(0, 5)) out.push({ run: f.name, files: (await ls(`scans/${f.name}`)).filter(x => x.id).map(x => ({ name: x.name, bytes: x.metadata?.size ?? null })) });
+  return { enabled: true, runs: folders.length, latest: out };
+}
+// A link that works for 5 minutes. Without it the file cannot be opened at all (the bucket is private).
+export async function evidenceLink(objPath) {
+  if (!cloudOn()) return { enabled: false };
+  if (!/^scans\/[\w.-]+\/[\w.-]+$/.test(objPath)) throw new Error('bad path');
+  const r = await fetch(`${URLB()}/storage/v1/object/sign/evidence/${objPath}`, { method: 'POST', headers: H(), body: JSON.stringify({ expiresIn: 300 }) });
+  const j = await r.json(); if (!r.ok || !j.signedURL) throw new Error(j.message || 'could not sign');
+  const direct = await fetch(`${URLB()}/storage/v1/object/public/evidence/${objPath}`).then(x => x.status).catch(() => null);
+  return { enabled: true, url: `${URLB()}/storage/v1${j.signedURL}`, publicStatus: direct, expiresIn: 300 };
+}
+
+// ---- Supabase Realtime: tell open pages "a scan just finished" (decision only, never the link) ----
+export async function broadcast(event, payload) {
+  if (!cloudOn()) return;
+  const r = await fetch(`${URLB()}/realtime/v1/api/broadcast`, { method: 'POST', headers: H(), body: JSON.stringify({ messages: [{ topic: 'decoy-feed', event, payload, private: false }] }) });
+  if (!r.ok) throw new Error('broadcast failed: ' + r.status);
+}
+export const publicConfig = () => cloudOn() && anon() ? { url: URLB(), anon: anon() } : { enabled: false };
