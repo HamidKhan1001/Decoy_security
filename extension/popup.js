@@ -5,9 +5,9 @@ async function render(r, title, el = 'out') {
   const fs = (r.findings || []).filter(f => (f.title || f.detail) !== r.reason).slice(0, 4).map(f => `<li>${esc(f.title || f.detail || f)}</li>`).join('');
   const c = await Decoy.cfg(); const A = c.analyse && r.analysis; const base = c.server.replace(/\/$/, '');
   const view = A ? `<div class="sub"><div class="say">${esc(A.summary)}</div>${A.shot ? `<a href="${esc(base + A.shot)}" target="_blank"><img class="shot" src="${esc(base + A.shot)}" alt="What the safe room saw"></a>` : ''}${A.asks.length ? `<div class="note">This page asks for: <b>${A.asks.map(esc).join(', ')}</b></div>` : ''}${A.notes.map(n => `<div class="err">${esc(n)}</div>`).join('')}</div>` : '';
-  $(el).innerHTML = `<div class="res ${v.cls}"><b class="v">${v.word}</b> <span class="note">${esc(title)}</span><div>${esc(r.reason || v.plain)}</div>${fs ? `<ul>${fs}</ul>` : ''}${r.advice ? `<div class="note" style="margin-top:6px">${esc([].concat(r.advice||[]).join(" "))}</div>` : ''}${view}<div style="margin-top:6px"><a href="${esc(link)}" target="_blank">Open full signed report</a></div>${r.cloud ? '<div class="cloud">✔ Saved to Supabase with its signature</div>' : ''}</div>`;
+  $(el).innerHTML = `<div class="res ${v.cls}"><b class="v">${v.word}</b> <span class="note">${esc(title)}</span><div>${esc(r.reason || v.plain)}</div>${fs ? `<ul>${fs}</ul>` : ''}${r.advice ? `<div class="note" style="margin-top:6px">${esc([].concat(r.advice||[]).join(" "))}</div>` : ''}${view}<div style="margin-top:6px"><a href="${esc(link)}" target="_blank">Open full signed report</a></div>${r.cloud ? '<div class="cloud">Saved to Supabase with its signature</div>' : ''}</div>`;
   aiBlock(r, el, c);
-  if (!r.cloud && r.runId) setTimeout(async () => { try { const s = await Decoy.status(r.runId); if (s.cloud) { const d = document.createElement('div'); d.className = 'cloud'; d.textContent = '✔ Saved to Supabase with its signature'; $(el).querySelector('.res')?.appendChild(d); } } catch {} }, 2000);
+  if (!r.cloud && r.runId) setTimeout(async () => { try { const s = await Decoy.status(r.runId); if (s.cloud) { const d = document.createElement('div'); d.className = 'cloud'; d.textContent = 'Saved to Supabase with its signature'; $(el).querySelector('.res')?.appendChild(d); } } catch {} }, 2000);
 }
 async function aiBlock(r, el, c) {
   if (!r.runId || !(await Decoy.aiReady())) return; const box = document.createElement('div'); box.className = 'sub'; $(el).querySelector('.res').appendChild(box);
@@ -40,7 +40,7 @@ async function hist() {
   stats();
   const c = await Decoy.cfg(); const h = c.history.slice(0, 6);
   $('hist').innerHTML = h.length ? '' : '<div class="note">Nothing checked yet.</div>';
-  for (const e of h) { const v = Decoy.VERDICT[e.decision] || Decoy.VERDICT.INCONCLUSIVE; const d = document.createElement('div'); d.className = 'h'; d.innerHTML = `<span class="d ${v.cls}">${v.word}</span><span class="t" title="${esc(e.title)}">${e.kind === 'file' ? '📄' : '🔗'} ${esc(e.title)}</span>`; d.style.cursor = 'pointer'; d.onclick = async () => Decoy.api.tabs.create({ url: await Decoy.reportUrl(e.runId) }); $('hist').appendChild(d); }
+  for (const e of h) { const v = Decoy.VERDICT[e.decision] || Decoy.VERDICT.INCONCLUSIVE; const d = document.createElement('div'); d.className = 'h'; d.innerHTML = `<span class="d ${v.cls}">${v.word}</span><span class="t" title="${esc(e.title)}">${e.kind === 'file' ? 'FILE · ' : 'LINK · '}${esc(e.title)}</span>`; d.style.cursor = 'pointer'; d.onclick = async () => Decoy.api.tabs.create({ url: await Decoy.reportUrl(e.runId) }); $('hist').appendChild(d); }
 }
 (async () => {
   const c = await Decoy.cfg();
