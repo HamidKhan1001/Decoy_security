@@ -16,8 +16,8 @@ import { readQr, describeQr } from './lib/qr.js';
 import { limiter } from './lib/queue.js';
 import { keyFrom, keySource, pickModel, explainRun, AiError } from './lib/ai.js';
 import { listScams, tally, toCsv, abuseText } from './lib/registry.js';
-import { pushRun, cloudOn, cloudCount, overview as cloudOverview, tryUnprovenBlock, anonCheck } from './lib/cloud.js';
-const toCloud = run => { pushRun(run).then(r => { if (r && !r.skipped) run.cloud = r.id; }).catch(e => console.log('[cloud]', String(e.message || e).slice(0, 200))); };
+import { pushRun, cloudOn, cloudCount, overview as cloudOverview, tryUnprovenBlock, anonCheck, listEvidence, evidenceLink, publicConfig } from './lib/cloud.js';
+const toCloud = run => { pushRun(run, path.join(DATA, 'shots')).then(r => { if (r && !r.skipped) run.cloud = r.id; }).catch(e => console.log('[cloud]', String(e.message || e).slice(0, 200))); };
 import { getBrowser } from './lib/scan.js';
 const scanQueue = limiter(2);
 import { analyzeApk } from './lib/apk-static.js';
@@ -148,6 +148,9 @@ app.post('/api/ai/explain', async (req, res) => {
 });
 app.get('/api/cloud/overview', async (req, res) => { try { res.json(await cloudOverview()); } catch (e) { res.status(502).json({ error: String(e.message || e) }); } });
 app.post('/api/cloud/try-unproven-block', async (req, res) => { try { res.json(await tryUnprovenBlock()); } catch (e) { res.status(502).json({ error: String(e.message || e) }); } });
+app.get('/api/cloud/public', (req, res) => res.json(publicConfig()));
+app.get('/api/cloud/evidence', async (req, res) => { try { res.json(await listEvidence()); } catch (e) { res.status(502).json({ error: String(e.message || e) }); } });
+app.get('/api/cloud/evidence-link', async (req, res) => { try { res.json(await evidenceLink(String(req.query.path || ''))); } catch (e) { res.status(400).json({ error: String(e.message || e) }); } });
 app.get('/api/cloud/anon-check', async (req, res) => { try { res.json(await anonCheck()); } catch (e) { res.status(502).json({ error: String(e.message || e) }); } });
 app.get('/api/ping', (req, res) => res.json({ ok: true, name: 'Decoy', version: '0.1.0' }));
 // Instant look at the link text only (no visit). Used by the extension gate for an immediate first answer.
