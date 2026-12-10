@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Decoy: Let the scam rob a fake you</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0b0f0e;overflow:hidden;font-family:'DM Sans',system-ui,sans-serif}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:#0b0f0e;color:#1B1A17}
+.sc{position:absolute;inset:0;padding:100px 120px;display:none;background:#F3EBDD;overflow:hidden}
+.sc.dk{background:#14211E;color:#F3EBDD}.sc.gn{background:#0F3B33;color:#F3EBDD}
+.sc.on{display:block}
+.abs{position:absolute}
+.tx{position:absolute;left:120px;top:100px;width:900px;display:flex;flex-direction:column;gap:26px}
+.eb{font:500 26px 'JetBrains Mono',monospace;letter-spacing:3px;text-transform:uppercase;color:#D2381F}
+.dk .eb,.gn .eb{color:#E8A317}
+.t{font:600 78px/1.08 Fraunces,Georgia,serif;letter-spacing:-1.5px}
+.lead{font-size:36px;line-height:1.35}
+.dim{color:#7A7160}.dk .dim,.gn .dim{color:#A9B8B2}
+.card{background:#FBF7EE;border:1px solid #D9CBB2;border-radius:24px;padding:30px 34px;display:flex;flex-direction:column;gap:10px}
+.dk .card{background:#1D302B;border-color:rgba(255,255,255,.14)}
+.ct{font:600 40px/1.1 Fraunces,Georgia,serif}
+.cp{font-size:28px;line-height:1.35}
+.mono{font-family:'JetBrains Mono',monospace}
+.chip{font:500 22px 'JetBrains Mono',monospace;letter-spacing:2px;text-transform:uppercase;padding:6px 16px;border-radius:999px;align-self:flex-start;display:inline-block}
+.built{background:#1F6F66;color:#fff}.next{background:#E8A317;color:#1B1A17}.plan{background:#D9CBB2;color:#3B352A}
+.big{font:700 118px/1 Fraunces,Georgia,serif;color:#D2381F}
+.bub{background:#24443C;color:#F3EBDD;border-radius:24px;padding:16px 20px;font-size:25px;line-height:1.3}
+
+/* each scene arrives with its own transition */
+.sc.on.tr1{animation:t1 .55s cubic-bezier(.2,.7,.2,1) both}
+.sc.on.tr2{animation:t2 .55s cubic-bezier(.3,.8,.2,1) both}
+.sc.on.tr3{animation:t3 .55s ease-in-out both}
+.sc.on.tr4{animation:t4 .55s ease-out both;transform-origin:0 50%}
+.sc.on.tr5{animation:t5 .55s cubic-bezier(.3,.8,.2,1) both}
+.sc.on.tr6{animation:t6 .55s ease-in-out both}
+.sc.on.tr7{animation:t7 .55s cubic-bezier(.3,.8,.2,1) both}
+.sc.on.tr8{animation:t8 .55s cubic-bezier(.2,.9,.3,1) both}
+.sc.on.tr9{animation:t9 .55s ease-in-out both}
+.sc.on.tr10{animation:t10 .55s cubic-bezier(.2,.9,.3,1) both}
+.sc.on.tr11{animation:t11 .55s ease-in-out both}
+.sc.on.tr12{animation:t12 .55s cubic-bezier(.3,1.35,.5,1) both}
+.sc.on.tr13{animation:t13 .55s ease-out both}
+.sc.on.tr14{animation:t14 .55s cubic-bezier(.3,.8,.2,1) both}
+.sc.on.tr15{animation:t15 .55s ease-in-out both}
+@keyframes t1{from{opacity:0;transform:scale(1.18)}}
+@keyframes t2{from{transform:translateX(100%)}}
+@keyframes t3{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0)}}
+@keyframes t4{from{transform:perspective(2200px) rotateY(-90deg)}}
+@keyframes t5{from{transform:translateY(100%)}}
+@keyframes t6{from{clip-path:circle(0% at 50% 50%)}to{clip-path:circle(80% at 50% 50%)}}
+@keyframes t7{from{transform:translateX(-100%)}}
+@keyframes t8{from{opacity:0;transform:scale(.25)}}
+@keyframes t9{from{clip-path:polygon(0 0,0 0,0 0)}to{clip-path:polygon(0 0,220% 0,0 220%)}}
+@keyframes t10{from{opacity:0;transform:rotate(-10deg) scale(.5)}}
+@keyframes t11{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes t12{from{transform:translateY(-100%)}}
+@keyframes t13{from{opacity:0;transform:scale(1.7)}}
+@keyframes t14{from{transform:translateX(100%) skewX(-18deg)}}
+@keyframes t15{from{clip-path:circle(0% at 72% 62%)}to{clip-path:circle(90% at 72% 62%)}}
+
+/* items inside a scene build in one by one, after the transition */
+.on .r{animation:rise .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*.13s + .3s)}
+.on .rl{animation:riseL .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*.13s + .3s)}
+.on .rr{animation:riseR .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*.13s + .3s)}
+.on .rp{animation:rpop .4s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(var(--i,0)*.13s + .3s)}
+@keyframes rise{from{opacity:0;transform:translateY(34px)}}
+@keyframes riseL{from{opacity:0;transform:translateX(-120px)}}
+@keyframes riseR{from{opacity:0;transform:translateX(120px)}}
+@keyframes rpop{from{opacity:0;transform:scale(.4)}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-12px)}}
+@keyframes sway{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes grow{from{width:0}}
+@keyframes redden{from{color:#1F6F66}to{color:#D2381F}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+@keyframes fly{0%{transform:translate(0,0) scale(1);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.5);opacity:0}}
+@keyframes run{from{transform:translateX(0)}to{transform:translateX(1280px)}}
+@keyframes pulse{from{opacity:.4}to{opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes stampin{from{opacity:0;transform:rotate(-14deg) scale(2.4)}to{opacity:1;transform:rotate(-14deg) scale(1)}}
+@keyframes taste{0%,20%{transform:translate(0,0)}40%,55%{transform:translate(-26px,-30px)}75%,100%{transform:translate(0,0)}}
+@keyframes sick{0%,50%{opacity:0}70%,100%{opacity:.75}}
+@keyframes ouch{0%,55%{opacity:0;transform:scale(.3)}70%,100%{opacity:1;transform:scale(1)}}
+@keyframes checkin{from{stroke-dashoffset:60}to{stroke-dashoffset:0}}
+@keyframes walk{from{left:0}to{left:1480px}}
+.bobbing{animation:bob 2.4s ease-in-out infinite alternate}
+.swaying{animation:sway 3s ease-in-out infinite alternate;transform-origin:50% 100%}
+.blinks .eye{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}
+.on .bar{animation:grow 1.3s ease-out .6s both}
+.on .dot{animation:run 3.6s linear infinite}
+.on .stamp{animation:stampin .4s cubic-bezier(.3,1.2,.5,1) 1s both}
+.on .shake{animation:shake .5s ease-in-out 2.6s 3}
+.on .check{stroke-dasharray:60;animation:checkin .3s ease-out both;animation-delay:calc(var(--i)*.14s + .8s)}
+.on .pp{animation:redden .6s ease-out both;animation-delay:calc(var(--i)*.08s + .7s)}
+.on .taster{animation:taste 5s ease-in-out infinite}
+.on .sicky{animation:sick 5s ease-in-out infinite}
+.on .ouch{transform-box:fill-box;transform-origin:center;animation:ouch 5s ease-in-out infinite}
+.dot{position:absolute;left:330px;top:107px;width:18px;height:18px;border-radius:50%;background:#D2381F;box-shadow:0 0 0 8px rgba(210,56,31,.2)}
+.on .coin{animation:fly 1.6s ease-in infinite;animation-delay:calc(var(--k)*.3s + .8s)}
+
+.sc.on.tr16{animation:t16 .55s ease-in-out both}
+.sc.on.tr17{animation:t17 .55s ease-out both;transform-origin:50% 0}
+.sc.on.tr18{animation:t18 .55s ease-out both}
+.sc.on.tr19{animation:t19 .55s cubic-bezier(.3,.8,.2,1) both}
+.sc.on.tr20{animation:t20 .55s ease-in-out both}
+@keyframes t16{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0)}}
+@keyframes t17{from{transform:perspective(2200px) rotateX(-90deg)}}
+@keyframes t18{from{opacity:0;filter:blur(24px) brightness(.2)}}
+@keyframes t19{from{transform:translate(-100%,100%)}}
+@keyframes t20{from{clip-path:circle(0% at 0% 100%)}to{clip-path:circle(150% at 0% 100%)}}
+@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.1)}30%{transform:scale(1)}45%{transform:scale(1.07)}}
+@keyframes ring{from{transform:scale(.6);opacity:.8}to{transform:scale(1.7);opacity:0}}
+@keyframes dotin{from{opacity:0;transform:scale(0)}}
+@keyframes fout{to{opacity:0}}
+@keyframes fin{from{opacity:0}to{opacity:1}}
+@keyframes tearfall{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(46px)}}
+@keyframes glitch{0%,100%{transform:translate(0,0) skewX(0)}20%{transform:translate(-6px,2px) skewX(-4deg)}40%{transform:translate(5px,-3px) skewX(3deg)}60%{transform:translate(-3px,3px) skewX(-2deg)}80%{transform:translate(6px,0) skewX(4deg)}}
+@keyframes scan{from{top:0}to{top:100%}}
+@keyframes blinkc{50%{opacity:.2}}
+@keyframes lineIn{from{opacity:0;transform:translateX(-24px)}}
+.on .beat{animation:beat 1.1s ease-in-out infinite}
+.on .ring{animation:ring 1.6s ease-out infinite}
+.on .pdot{animation:dotin .3s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(var(--i)*.6s + 2.6s)}
+.on .s1{animation:fout .5s both 5.6s}
+.s2{opacity:0}.on .s2{animation:fin .7s both 6s}
+.on .tear{animation:tearfall 2s ease-in infinite}
+.on .glitch{animation:glitch .9s steps(2) infinite}
+.on .scan{animation:scan 2.2s linear infinite alternate}
+.on .blinkc{animation:blinkc 1s steps(2) infinite}
+.on .ln{animation:lineIn .3s ease-out both;animation-delay:calc(var(--i)*.45s + 1.3s)}
+.on .xfer{animation:grow 2.4s linear 5s both}
+.on .s1a{animation:fout .3s both 1.8s}
+.s2a{opacity:0}.on .s2a{animation:fin .3s both 2s}
+svg{overflow:visible}
+
+/* controls */
+#ui{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:rgba(10,14,13,.78);backdrop-filter:blur(8px);padding:10px 18px;border-radius:999px;z-index:20;border:1px solid rgba(255,255,255,.14)}
+#ui button{background:none;border:0;color:#fff;font:700 15px 'DM Sans',sans-serif;cursor:pointer;padding:8px 14px;border-radius:999px}
+#ui button:hover{background:rgba(255,255,255,.16)}
+#ui .on2{background:#E8A317;color:#1B1A17}
+#dots{display:flex;gap:8px}
+#dots i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.3);cursor:pointer;transition:.25s}
+#dots i.a{background:#E8A317;transform:scale(1.5)}
+#cnt{color:#A9B8B2;font:500 13px 'JetBrains Mono',monospace;min-width:48px;text-align:center}
+.side{position:fixed;top:50%;transform:translateY(-50%);width:68px;height:68px;border-radius:50%;border:0;background:rgba(10,14,13,.55);color:#fff;font-size:38px;line-height:1;cursor:pointer;z-index:20;transition:.2s;display:flex;align-items:center;justify-content:center;padding-bottom:6px}
+.side:hover{background:#E8A317;color:#1B1A17;transform:translateY(-50%) scale(1.12)}
+.side.L{left:16px}.side.R{right:16px}
+#pbar{position:fixed;left:0;top:0;height:5px;background:#E8A317;width:0;z-index:21}
+</style></head><body>
+
+<!-- ============ ILLUSTRATION KIT (drawn in code) ============ -->
+<svg width="0" height="0" style="position:absolute">
+<defs>
+ <!-- Nusrat Aunty: body without face / right arm -->
+ <g id="sana-base">
+  <path d="M150 50C96 50 78 108 88 150C66 186 64 240 84 300L112 262C100 214 118 176 150 176C182 176 200 214 188 262L216 300C236 240 234 186 212 150C222 108 204 50 150 50Z" fill="#1F6F66"/>
+  <path d="M96 410L108 536H146L150 430L154 536H192L204 410Z" fill="#EADFC8"/>
+  <ellipse cx="126" cy="545" rx="26" ry="11" fill="#1B1A17"/><ellipse cx="174" cy="545" rx="26" ry="11" fill="#1B1A17"/>
+  <path d="M94 196Q150 176 206 196L228 332Q232 420 214 436H86Q68 420 72 332Z" fill="#D2381F"/>
+  <path d="M80 408H220V426H80Z" fill="#E8A317"/>
+  <path d="M96 392H204" stroke="#E8A317" stroke-width="3" stroke-dasharray="6 8"/>
+  <rect x="138" y="150" width="24" height="46" fill="#C08660"/>
+  <path d="M128 192Q150 224 172 192" stroke="#8F2412" stroke-width="5" fill="none"/>
+  <path d="M98 214L70 336" stroke="#D2381F" stroke-width="32" stroke-linecap="round"/>
+  <circle cx="67" cy="352" r="15" fill="#D9A07A"/>
+ </g>
+ <g id="sana-arm-down"><path d="M202 214L230 336" stroke="#D2381F" stroke-width="32" stroke-linecap="round"/><circle cx="233" cy="352" r="15" fill="#D9A07A"/></g>
+ <g id="sana-arm-phone">
+  <path d="M202 214L240 324" stroke="#D2381F" stroke-width="32" stroke-linecap="round"/>
+  <path d="M240 324L204 286" stroke="#D2381F" stroke-width="30" stroke-linecap="round"/>
+  <g transform="rotate(-8 196 262)"><rect x="170" y="206" width="48" height="82" rx="9" fill="#0C1613" stroke="#3A4F49" stroke-width="3"/><rect x="175" y="214" width="38" height="64" rx="4" fill="var(--scr,#24443C)"/></g>
+  <circle cx="200" cy="288" r="14" fill="#D9A07A"/>
+ </g>
+ <g id="sana-front"><path d="M104 108Q106 60 150 58Q194 60 196 108Q172 82 150 84Q128 82 104 108Z" fill="#1F6F66"/><path d="M104 108Q128 82 150 84Q172 82 196 108" fill="none" stroke="#E8A317" stroke-width="3"/></g>
+ <g id="f-happy"><circle cx="150" cy="112" r="44" fill="#D9A07A"/><use href="#sana-front"/>
+  <g class="eye"><circle cx="133" cy="112" r="4.5" fill="#1B1A17"/><circle cx="167" cy="112" r="4.5" fill="#1B1A17"/></g>
+  <path d="M124 100Q133 94 142 100M158 100Q167 94 176 100" stroke="#1B1A17" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M133 132Q150 150 167 132" stroke="#1B1A17" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <circle cx="120" cy="128" r="7" fill="#E5836A" opacity=".5"/><circle cx="180" cy="128" r="7" fill="#E5836A" opacity=".5"/></g>
+ <g id="f-worry"><circle cx="150" cy="112" r="44" fill="#D9A07A"/><use href="#sana-front"/>
+  <g class="eye"><circle cx="133" cy="114" r="4.5" fill="#1B1A17"/><circle cx="167" cy="114" r="4.5" fill="#1B1A17"/></g>
+  <path d="M122 102L142 94M178 102L158 94" stroke="#1B1A17" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <path d="M137 140Q150 130 163 140" stroke="#1B1A17" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+ <g id="f-shock"><circle cx="150" cy="112" r="44" fill="#D9A07A"/><use href="#sana-front"/>
+  <circle cx="133" cy="112" r="8" fill="#fff"/><circle cx="167" cy="112" r="8" fill="#fff"/><circle cx="133" cy="113" r="3.5" fill="#1B1A17"/><circle cx="167" cy="113" r="3.5" fill="#1B1A17"/>
+  <path d="M122 92Q133 84 144 92M156 92Q167 84 178 92" stroke="#1B1A17" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <ellipse cx="150" cy="141" rx="9" ry="12" fill="#5A2A1E"/>
+  <path d="M196 80Q204 96 196 104Q188 96 196 80Z" fill="#6EC3E8"/></g>
+ <g id="sana-happy"><use href="#sana-base"/><use href="#sana-arm-down"/><use href="#f-happy"/></g>
+ <g id="sana-phone-worry"><use href="#sana-base"/><use href="#sana-arm-phone"/><use href="#f-worry"/></g>
+ <g id="sana-phone-shock"><use href="#sana-base"/><use href="#sana-arm-phone"/><use href="#f-shock"/></g>
+ <g id="sana-phone-happy"><use href="#sana-base"/><use href="#sana-arm-phone"/><use href="#f-happy"/></g>
+
+ <g id="f-sad"><circle cx="150" cy="112" r="44" fill="#D9A07A"/><use href="#sana-front"/>
+  <circle cx="133" cy="116" r="4" fill="#1B1A17"/><circle cx="167" cy="116" r="4" fill="#1B1A17"/>
+  <path d="M121 104L142 96M179 104L158 96" stroke="#1B1A17" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <path d="M135 145Q150 130 165 145" stroke="#1B1A17" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <ellipse class="tear" cx="132" cy="126" rx="4" ry="7" fill="#6EC3E8"/><ellipse class="tear" style="animation-delay:.9s" cx="168" cy="126" rx="4" ry="7" fill="#6EC3E8"/></g>
+ <g id="sana-sad"><use href="#sana-base"/><use href="#sana-arm-down"/><use href="#f-sad"/></g>
+ <g id="girl2">  <path d="M44 118L38 190" stroke="#BFE0DA" stroke-width="16" stroke-linecap="round"/><circle cx="38" cy="198" r="9" fill="#E0AE88"/>
+  <path d="M96 118L102 190" stroke="#BFE0DA" stroke-width="16" stroke-linecap="round"/><circle cx="102" cy="198" r="9" fill="#E0AE88"/>
+
+  <path d="M40 112Q70 100 100 112L110 196H30Z" fill="#BFE0DA"/>
+  <rect x="48" y="196" width="14" height="62" fill="#E0AE88"/><rect x="78" y="196" width="14" height="62" fill="#E0AE88"/>
+  <ellipse cx="55" cy="262" rx="15" ry="8" fill="#1B1A17"/><ellipse cx="85" cy="262" rx="15" ry="8" fill="#1B1A17"/>
+  <circle cx="70" cy="72" r="32" fill="#E0AE88"/>
+  <path d="M38 72Q38 40 70 40Q102 40 102 72Q92 52 70 54Q48 52 38 72Z" fill="#1B1A17"/>
+  <path d="M36 74Q28 110 38 130" stroke="#1B1A17" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M104 74Q112 110 102 130" stroke="#1B1A17" stroke-width="10" fill="none" stroke-linecap="round"/>
+  
+  
+  <circle cx="58" cy="76" r="3.5" fill="#1B1A17"/><circle cx="82" cy="76" r="3.5" fill="#1B1A17"/>
+  <path d="M58 94Q70 84 82 94" stroke="#1B1A17" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+ </g>
+
+ <!-- Daughter with graduation cap -->
+ <g id="girl">
+  <path d="M40 112Q70 100 100 112L110 196H30Z" fill="#BFE0DA"/>
+  <path d="M46 118L18 84" stroke="#BFE0DA" stroke-width="16" stroke-linecap="round"/><circle cx="16" cy="80" r="9" fill="#E0AE88"/>
+  <path d="M94 118L122 84" stroke="#BFE0DA" stroke-width="16" stroke-linecap="round"/><circle cx="124" cy="80" r="9" fill="#E0AE88"/>
+  <rect x="48" y="196" width="14" height="62" fill="#E0AE88"/><rect x="78" y="196" width="14" height="62" fill="#E0AE88"/>
+  <ellipse cx="55" cy="262" rx="15" ry="8" fill="#1B1A17"/><ellipse cx="85" cy="262" rx="15" ry="8" fill="#1B1A17"/>
+  <circle cx="70" cy="72" r="32" fill="#E0AE88"/>
+  <path d="M38 72Q38 40 70 40Q102 40 102 72Q92 52 70 54Q48 52 38 72Z" fill="#1B1A17"/>
+  <path d="M36 74Q28 110 38 130" stroke="#1B1A17" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M104 74Q112 110 102 130" stroke="#1B1A17" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <path d="M20 40L70 20L120 40L70 60Z" fill="#1B1A17"/><path d="M48 52V66Q70 78 92 66V52L70 62Z" fill="#1B1A17"/>
+  <path d="M112 42V80" stroke="#E8A317" stroke-width="4"/><circle cx="112" cy="84" r="5" fill="#E8A317"/>
+  <circle cx="58" cy="76" r="3.5" fill="#1B1A17"/><circle cx="82" cy="76" r="3.5" fill="#1B1A17"/>
+  <path d="M58 88Q70 98 82 88" stroke="#1B1A17" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+ </g>
+
+ <!-- Hooded scammer behind laptop -->
+ <g id="thief">
+  <path d="M60 300V214Q60 156 126 146H234Q300 156 300 214V300Z" fill="#2A1F3D" stroke="#4B3A6B" stroke-width="3"/>
+  <path d="M116 150Q104 34 180 30Q256 34 244 150Z" fill="#2A1F3D" stroke="#4B3A6B" stroke-width="3"/>
+  <ellipse cx="180" cy="104" rx="44" ry="48" fill="#080B0A"/>
+  <path d="M152 94L172 102M208 94L188 102" stroke="#FF5A3C" stroke-width="9" stroke-linecap="round"/>
+  <path d="M154 126Q180 150 206 126" stroke="#F3EBDD" stroke-width="4" fill="none"/>
+  <path d="M164 134V140M176 138V146M188 138V146M198 134V140" stroke="#F3EBDD" stroke-width="3"/>
+  <rect x="86" y="196" width="188" height="108" rx="10" fill="#C9CFCB"/><rect x="86" y="196" width="188" height="108" rx="10" fill="none" stroke="#8B938E" stroke-width="3"/>
+  <circle cx="180" cy="250" r="27" fill="#D2381F"/>
+  <path d="M180 234V258Q180 268 170 266Q164 264 166 258" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M162 252L168 258L174 250" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>
+ </g>
+
+ <!-- King and taster -->
+ <g id="king">
+  <path d="M60 330Q66 196 150 178Q234 196 240 330Z" fill="#6B1F5E"/>
+  <path d="M112 186Q150 230 188 186" stroke="#E8A317" stroke-width="10" fill="none"/>
+  <circle cx="150" cy="122" r="48" fill="#C9906A"/>
+  <path d="M104 126Q106 190 150 196Q194 190 196 126Q176 160 150 160Q124 160 104 126Z" fill="#3B352A"/>
+  <path d="M120 142Q150 128 180 142Q150 152 120 142Z" fill="#4A4338"/>
+  <path d="M104 84L112 38L134 66L150 30L166 66L188 38L196 84Z" fill="#E8A317" stroke="#B07A00" stroke-width="3"/>
+  <circle cx="150" cy="52" r="5" fill="#D2381F"/>
+  <circle cx="132" cy="112" r="4.5" fill="#1B1A17"/><circle cx="168" cy="112" r="4.5" fill="#1B1A17"/>
+  <path d="M122 100Q132 94 142 100M158 100Q168 94 178 100" stroke="#1B1A17" stroke-width="3" fill="none"/>
+  <path d="M138 148Q150 158 162 148" stroke="#F3EBDD" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+ </g>
+ <g id="taster">
+  <path d="M30 300Q34 176 100 160Q166 176 170 300Z" fill="#1F6F66"/>
+  <circle cx="100" cy="112" r="38" fill="#B9805A"/>
+  <circle cx="100" cy="112" r="38" fill="#7BC043" class="sicky" opacity="0"/>
+  <path d="M60 96Q60 52 100 50Q140 52 140 96Q120 78 100 80Q80 78 60 96Z" fill="#F3EBDD"/><path d="M64 98H136" stroke="#E8A317" stroke-width="6"/>
+  <circle cx="86" cy="112" r="4" fill="#1B1A17"/><circle cx="114" cy="112" r="4" fill="#1B1A17"/>
+  <path d="M88 132Q100 142 112 132" stroke="#1B1A17" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <path d="M60 200L20 250" stroke="#1F6F66" stroke-width="26" stroke-linecap="round"/><circle cx="16" cy="256" r="12" fill="#B9805A"/>
+ </g>
+
+ <!-- Mosque silhouette (Lahore) -->
+ <g id="mosque" fill="currentColor">
+  <rect x="150" y="170" width="600" height="70"/>
+  <path d="M330 172Q330 74 450 68Q570 74 570 172Z"/><rect x="447" y="40" width="6" height="30"/><circle cx="450" cy="38" r="7"/>
+  <path d="M190 172Q190 114 245 110Q300 114 300 172Z"/><path d="M600 172Q600 114 655 110Q710 114 710 172Z"/>
+  <rect x="86" y="50" width="26" height="190"/><path d="M80 52Q99 8 118 52Z"/><rect x="788" y="50" width="26" height="190"/><path d="M782 52Q801 8 820 52Z"/>
+  <rect x="140" y="110" width="18" height="130"/><path d="M136 112Q149 80 162 112Z"/><rect x="742" y="110" width="18" height="130"/><path d="M738 112Q751 80 764 112Z"/>
+ </g>
+ <g id="person"><circle cx="20" cy="12" r="10" fill="currentColor"/><path d="M5 70V36a15 15 0 0 1 30 0V70Z" fill="currentColor"/></g>
+ <g id="shield"><path d="M100 0L190 30V112Q190 182 100 222Q10 182 10 112V30Z"/></g>
+ <g id="bank">
+  <path d="M10 70L110 14L210 70Z" fill="#1F6F66"/><rect x="26" y="78" width="26" height="90" fill="#EADFC8"/><rect x="72" y="78" width="26" height="90" fill="#EADFC8"/><rect x="118" y="78" width="26" height="90" fill="#EADFC8"/><rect x="164" y="78" width="26" height="90" fill="#EADFC8"/>
+  <rect x="6" y="170" width="208" height="16" fill="#C9B994"/><rect x="0" y="188" width="220" height="16" fill="#B2A27C"/>
+  <circle cx="110" cy="50" r="12" fill="#E8A317"/>
+ </g>
+ <g id="officer">
+  <path d="M30 300Q34 176 100 160Q166 176 170 300Z" fill="#2E4A6B"/><path d="M84 168L100 210L116 168Z" fill="#F3EBDD"/>
+  <circle cx="100" cy="114" r="38" fill="#C48B63"/>
+  <path d="M58 100Q60 56 100 54Q140 56 142 100Z" fill="#1F2F45"/><rect x="54" y="96" width="92" height="12" rx="4" fill="#1F2F45"/><circle cx="100" cy="76" r="9" fill="#E8A317"/>
+  <circle cx="86" cy="116" r="4" fill="#1B1A17"/><circle cx="114" cy="116" r="4" fill="#1B1A17"/><path d="M88 134Q100 142 112 134" stroke="#1B1A17" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <path d="M70 214l6 12 13 2-10 9 3 13-12-7-12 7 3-13-10-9 13-2Z" fill="#E8A317"/>
+ </g>
+ <g id="cutout">
+  <g style="filter:sepia(1) saturate(1.4) hue-rotate(-8deg) brightness(1.05)"><use href="#sana-base"/><use href="#sana-arm-down"/><use href="#f-happy"/></g>
+  <path d="M96 440L150 570L204 440" fill="none" stroke="#B07A00" stroke-width="6" opacity=".55" stroke-dasharray="10 8"/>
+ </g>
+</defs></svg>
+
+<div id="stage">
+
+<!-- 1 COVER -->
+<div class="sc tr1" data-t="8" style="background:linear-gradient(#F6EEDD 0,#F3EBDD 70%,#EAD9B6 100%)">
+ <svg class="abs" style="left:0;top:700px;color:#E4D2A8" width="1920" height="260" viewBox="0 0 900 260" preserveAspectRatio="none"><use href="#mosque"/></svg>
+ <svg class="abs bobbing" style="left:1130px;top:140px" width="300" height="560" viewBox="0 0 300 560"><use href="#sana-happy"/></svg>
+ <div class="abs rr" style="--i:1;left:1400px;top:170px;width:300px;height:560px"><svg width="300" height="560" viewBox="0 0 300 560" class="swaying"><use href="#cutout"/></svg></div>
+ <p class="abs stamp mono" style="left:1380px;top:360px;border:6px solid #D2381F;border-radius:12px;padding:6px 22px;font-size:54px;letter-spacing:6px;color:#D2381F;background:#F3EBDD;font-weight:500">BAIT</p>
+ <p class="abs mono dim" style="left:1090px;top:760px;font-size:24px;width:380px;text-align:center">real Nusrat Aunty</p>
+ <p class="abs mono dim" style="left:1370px;top:760px;font-size:24px;width:360px;text-align:center">fake Nusrat Aunty</p>
+ <div class="tx">
+  <p class="eb r" style="--i:0">Supabase Community Day · Hackathon</p>
+  <h1 class="r" style="--i:1;font:700 240px/1 Fraunces,Georgia,serif;letter-spacing:-6px">Decoy</h1>
+  <h2 class="t r" style="--i:2;font-size:68px;width:980px">Let the scam rob a fake you.</h2>
+  <p class="lead r dim" style="--i:3;font-size:32px;width:900px">A safe room that opens suspicious links before you do, and shows you where your data would have gone.</p>
+ </div>
+</div>
+
+<!-- 2 THE MESSAGE -->
+<div class="sc dk tr2" data-t="9" style="background:linear-gradient(#0E1A18,#1D2623)">
+ <svg class="abs" style="left:560px;top:640px;color:#1F3731" width="1300" height="320" viewBox="0 0 900 260" preserveAspectRatio="none"><use href="#mosque"/></svg>
+ <div class="abs" style="left:1650px;top:70px;width:90px;height:90px;border-radius:50%;background:#E8A317;box-shadow:0 0 60px #E8A31766"></div>
+ <div class="abs" style="left:1420px;top:300px;width:200px;height:200px"><div class="abs ring" style="inset:0;border:6px solid #D2381F;border-radius:50%"></div><div class="abs ring" style="inset:0;border:6px solid #D2381F;border-radius:50%;animation-delay:.6s"></div></div>
+ <svg class="abs beat" style="left:1380px;top:210px;transform-origin:50% 40%" width="380" height="709" viewBox="0 0 300 560"><use href="#sana-phone-worry" style="--scr:#7A1E12"/></svg>
+ <svg class="abs rp" style="--i:3;left:1130px;top:560px" width="200" height="400" viewBox="0 0 140 280"><use href="#girl"/></svg>
+ <div class="abs rp" style="--i:4;left:900px;top:190px;width:470px"><div class="bub" style="background:#fff;color:#1B1A17;font-weight:500;font-size:30px">Dear customer, your wallet will be BLOCKED in 2 hours.<br><b style="color:#D2381F"><u>wallet-verify.top</u></b></div></div>
+ <div class="abs rp blinkc" style="--i:5;left:900px;top:90px;background:#D2381F;color:#fff;border-radius:16px;padding:10px 20px;font:500 28px 'JetBrains Mono',monospace">BLOCKED IN 1:59:12</div>
+ <div class="tx" style="width:780px">
+  <p class="eb r" style="--i:0">Chapter 1 · Lahore, 11:42 AM</p>
+  <h2 class="t r" style="--i:1;font-size:62px">Nusrat Aunty is a maths teacher. She saved Rs 85,000 for her daughter Hira's fees.</h2>
+  <p class="lead r" style="--i:3;color:#E8A317">Then her phone buzzes. Two hours. Her heart starts to race.</p>
+  <p class="dim r" style="--i:4;font-size:24px">Nusrat Aunty is a composite character, built from how real scams work.</p>
+ </div>
+</div>
+
+<!-- 3 THE HACK -->
+<div class="sc tr18" data-t="12" style="background:linear-gradient(#150E1D,#241126);color:#F3EBDD">
+ <div class="tx" style="width:600px">
+  <p class="eb r" style="--i:0;color:#E8A317">11:44 AM · and in a dark room</p>
+  <h2 class="t r" style="--i:1;font-size:60px">It looks right. It is a trap.</h2>
+  <p class="lead r" style="--i:2;font-size:30px">The page tells her to install a "verification app". She taps Allow.</p>
+  <p class="lead r" style="--i:3;font-size:30px;color:#FF8A6B">That one tap gives a stranger her PIN, her messages, her contacts and her photos.</p>
+ </div>
+ <svg class="abs rl" style="--i:2;left:130px;top:690px" width="380" height="316" viewBox="0 0 360 300"><use href="#thief"/></svg>
+ <div class="abs rr" style="--i:1;left:760px;top:120px;width:380px;height:760px;border:8px solid #3A4F49;border-radius:48px;background:#fff;overflow:hidden;color:#1B1A17">
+  <div style="height:92px;background:#1F8A4C;color:#fff;font:700 32px Fraunces,serif;display:flex;align-items:center;padding:0 24px;gap:14px"><span style="width:46px;height:46px;border-radius:50%;background:#fff;color:#1F8A4C;text-align:center;line-height:46px">W</span>Wallet Verify</div>
+  <div class="s1a" style="padding:40px 28px;text-align:center"><p style="font:700 36px Fraunces,serif">Your account will be BLOCKED</p><p style="font-size:24px;color:#5A5547;margin-top:14px">Install our app to verify and keep your wallet active.</p><div style="margin:44px auto 0;width:280px;background:#1F8A4C;color:#fff;border-radius:16px;padding:16px;font:700 28px 'DM Sans'">Install</div></div>
+  <div class="s2a abs" style="left:0;top:92px;width:100%;height:100%;background:rgba(0,0,0,.6);padding:60px 24px">
+   <div style="background:#fff;border-radius:22px;padding:28px 22px;text-align:center"><p style="font:700 28px/1.2 'DM Sans'">Allow Wallet Verify to access your photos, contacts and SMS?</p><div style="display:flex;gap:14px;margin-top:26px"><div style="flex:1;border:3px solid #CFC8B8;border-radius:14px;padding:14px;font:700 24px 'DM Sans';color:#7A7160">Deny</div><div class="pulse" style="flex:1;background:#D2381F;color:#fff;border-radius:14px;padding:14px;font:700 24px 'DM Sans'">Allow</div></div></div>
+  </div>
+ </div>
+ <div class="abs" style="left:1190px;top:120px;width:610px;height:760px;background:#0A0710;border:2px solid #4B3A6B;border-radius:22px;padding:34px 36px;font:500 25px/1.55 'JetBrains Mono',monospace;color:#7BE0A3">
+  <p class="ln" style="--i:0;color:#A9B8B2">$ stolen-data.live</p>
+  <p class="ln" style="--i:1">&gt; victim: Nusrat B., Lahore</p>
+  <p class="ln" style="--i:2">&gt; wallet PIN ...... received</p>
+  <p class="ln" style="--i:3">&gt; SMS + OTP codes . reading</p>
+  <p class="ln" style="--i:4">&gt; contacts ........ copied</p>
+  <p class="ln" style="--i:5;color:#E8A317">&gt; photo gallery ... copied</p>
+  <p class="ln" style="--i:6;color:#E8A317">&nbsp;&nbsp;(Hira's pictures too)</p>
+  <p class="ln" style="--i:7;color:#FF8A6B">&gt; sending Rs 85,000 out</p>
+  <div class="ln" style="--i:8;margin-top:8px;height:20px;background:#2A1F3D;border-radius:10px;overflow:hidden"><div class="xfer" style="height:100%;width:100%;background:#D2381F"></div></div>
+ </div>
+</div>
+
+<!-- 4 MONEY GONE -->
+<div class="sc dk tr3" data-t="9" style="background:linear-gradient(#14211E,#2A1519)">
+ <svg class="abs rl" style="--i:2;left:900px;top:560px" width="300" height="250" viewBox="0 0 360 300"><use href="#thief"/></svg>
+ <div class="abs" style="left:1230px;top:640px;width:0;height:0">
+  <span class="coin abs" style="--k:0;--dx:-250px;--dy:20px;width:34px;height:34px;border-radius:50%;background:#E8A317;border:4px solid #B07A00;left:430px;top:-40px"></span>
+  <span class="coin abs" style="--k:1;--dx:-300px;--dy:40px;width:34px;height:34px;border-radius:50%;background:#E8A317;border:4px solid #B07A00;left:430px;top:-70px"></span>
+  <span class="coin abs" style="--k:2;--dx:-340px;--dy:70px;width:34px;height:34px;border-radius:50%;background:#E8A317;border:4px solid #B07A00;left:430px;top:-100px"></span>
+  <span class="coin abs" style="--k:3;--dx:-300px;--dy:100px;width:34px;height:34px;border-radius:50%;background:#E8A317;border:4px solid #B07A00;left:430px;top:-20px"></span>
+ </div>
+ <svg class="abs rr shake" style="--i:1;left:1480px;top:230px" width="320" height="600" viewBox="0 0 300 560"><use href="#sana-phone-shock" style="--scr:#7A1E12"/></svg>
+ <div class="abs rp" style="--i:4;left:1030px;top:250px;background:#D2381F;border-radius:26px;padding:20px 30px;text-align:center"><p class="mono" style="font-size:22px;letter-spacing:2px">BALANCE</p><p data-count="85000" data-pre="Rs " data-delay="900" style="font:700 78px Fraunces,serif">Rs 85,000</p></div>
+ <div class="tx" style="width:860px">
+  <p class="eb r" style="--i:0">Chapter 2 · Four minutes</p>
+  <h2 class="t r" style="--i:1">Her phone buzzes again.</h2>
+  <div class="r" style="--i:2;display:flex;flex-direction:column;gap:14px;margin-top:10px">
+   <div class="card" style="flex-direction:row;gap:22px;align-items:center;padding:18px 26px"><span class="mono" style="color:#E8A317;font-size:26px">11:44</span><span class="cp">She taps Install. She taps Allow.</span></div>
+   <div class="card" style="flex-direction:row;gap:22px;align-items:center;padding:18px 26px"><span class="mono" style="color:#E8A317;font-size:26px">11:46</span><span class="cp">She types her wallet PIN.</span></div>
+   <div class="card" style="flex-direction:row;gap:22px;align-items:center;padding:18px 26px;background:#D2381F;border-color:#D2381F"><span class="mono" style="font-size:26px">11:48</span><span class="cp" style="font-weight:700">Rs 85,000 debited. Hira's fees. Gone.</span></div>
+  </div>
+  <p class="lead r dim" style="--i:4;font-size:30px;margin-top:8px">The link was not on any blocklist yet.</p>
+ </div>
+</div>
+
+<!-- 5 THE THREAT -->
+<div class="sc dk tr20" data-t="12" style="background:linear-gradient(#0C1620,#1A2433)">
+ <div class="abs rp" style="--i:3;left:940px;top:90px;width:840px;background:#24443C;border-radius:24px;padding:22px 28px"><p class="mono" style="font-size:22px;color:#A9B8B2">unknown number · two days later</p><p style="font-size:30px;margin-top:6px;font-weight:700;color:#fff">We have Hira's photos. Pay Rs 200,000, or we will use AI to make fake videos of her.</p></div>
+ <svg class="abs rp" style="--i:5;left:1090px;top:520px" width="230" height="460" viewBox="0 0 140 280"><use href="#girl2"/></svg>
+ <svg class="abs bobbing" style="left:1380px;top:340px;animation-duration:4s" width="360" height="672" viewBox="0 0 300 560"><use href="#sana-sad"/></svg>
+ <div class="abs rp" style="--i:7;left:1010px;top:480px;background:#E8A317;color:#1B1A17;border-radius:20px;padding:12px 20px;font-size:25px;font-weight:700">"It's okay, Ammi."</div>
+ <div class="tx" style="width:780px">
+  <p class="eb r" style="--i:0">Chapter 3 · Two days later</p>
+  <h2 class="t r" style="--i:1;font-size:70px">Then came the threat.</h2>
+  <p class="lead r" style="--i:2;font-size:32px">The fake app had copied Hira's pictures too.</p>
+  <p class="lead r" style="--i:4;font-size:32px;color:#FF8A6B">She told no one for two days. She felt ashamed. She had done nothing wrong.</p>
+  <p class="lead r dim" style="--i:6;font-size:28px">Blackmail with deepfakes is a crime. It is never the victim's fault.</p>
+  <p class="lead r" style="--i:8;font-size:30px;margin-top:6px">Nobody checked the link first.</p>
+ </div>
+</div>
+
+<!-- 6 NUMBERS -->
+<div class="sc tr4" data-t="10">
+ <div class="tx" style="width:1500px"><p class="eb r" style="--i:0">Nusrat Aunty is not alone</p><h2 class="t r" style="--i:1">Pakistan reports this every day.</h2></div>
+ <div class="abs" style="left:120px;top:320px;display:flex;gap:56px">
+  <div class="r" style="--i:2;width:520px"><p class="big" data-up="142272">142,272</p><p class="cp" style="font-weight:700;margin-top:10px">cyber-crime complaints to NCCIA in 2025</p><p class="cp dim" style="font-size:24px">Pakistani press reports, about +35%. Approximate.</p></div>
+  <div class="r" style="--i:3;width:520px"><p class="big" data-up="82000">82,000</p><p class="cp" style="font-weight:700;margin-top:10px">of those were financial fraud</p><p class="cp dim" style="font-size:24px">About half. One source says 81,996.</p></div>
+  <div class="r" style="--i:4;width:520px"><p class="big" style="color:#1F6F66">2h 58m</p><p class="cp" style="font-weight:700;margin-top:10px">average blocklist delay in a test</p><p class="cp dim" style="font-size:24px">PhishTime, USENIX Security 2020.</p></div>
+ </div>
+ <div class="abs" style="left:120px;top:700px;width:1680px;display:flex;gap:18px">
+  <svg width="60" height="108" viewBox="0 0 40 72" class="pp" style="--i:0;color:#1F6F66"><use href="#person"/></svg><svg width="60" height="108" viewBox="0 0 40 72" class="pp" style="--i:1;color:#1F6F66"><use href="#person"/></svg><svg width="60" height="108" viewBox="0 0 40 72" class="pp" style="--i:2;color:#1F6F66"><use href="#person"/></svg><svg width="60" height="108" viewBox="0 0 40 72" class="pp" style="--i:3;color:#1F6F66"><use href="#person"/></svg><svg width="60" height="108" viewBox="0 0 40 72" class="pp" style="--i:4;color:#1F6F66"><use href="#person"/></svg><svg width="60" height="108" viewBox="0 0 40 72" class="pp" style="--i:5;color:#1F6F66"><use href="#person"/></svg><svg width="60" height="108" viewBox="0 0 40 72" class="pp" style="--i:6;color:#1F6F66"><use href="#person"/></svg><svg width="60" height="108" viewBox="0 0 40 72" class="pp" style="--i:7;color:#1F6F66"><use href="#person"/></svg><svg width="60" height="108" viewBox="0 0 40 72" class="pp" style="--i:8;color:#1F6F66"><use href="#person"/></svg><svg width="60" height="108" viewBox="0 0 40 72" class="pp" style="--i:9;color:#1F6F66"><use href="#person"/></svg>
+  <svg width="60" height="108" viewBox="0 0 40 72" style="color:#1F6F66"><use href="#person"/></svg><svg width="60" height="108" viewBox="0 0 40 72" style="color:#1F6F66"><use href="#person"/></svg><svg width="60" height="108" viewBox="0 0 40 72" style="color:#1F6F66"><use href="#person"/></svg><svg width="60" height="108" viewBox="0 0 40 72" style="color:#1F6F66"><use href="#person"/></svg><svg width="60" height="108" viewBox="0 0 40 72" style="color:#1F6F66"><use href="#person"/></svg><svg width="60" height="108" viewBox="0 0 40 72" style="color:#1F6F66"><use href="#person"/></svg><svg width="60" height="108" viewBox="0 0 40 72" style="color:#1F6F66"><use href="#person"/></svg><svg width="60" height="108" viewBox="0 0 40 72" style="color:#1F6F66"><use href="#person"/></svg><svg width="60" height="108" viewBox="0 0 40 72" style="color:#1F6F66"><use href="#person"/></svg><svg width="60" height="108" viewBox="0 0 40 72" style="color:#1F6F66"><use href="#person"/></svg>
+ </div>
+ <p class="lead r" style="--i:6;font-size:30px;position:absolute;left:120px;top:850px;width:1680px">Of 20 complaints, about 10 are people losing money. A blocklist only learns <b>after</b> they are hurt. Half of phishing sites are gone in about 5.5 hours.</p>
+</div>
+
+<!-- 7 IDEA -->
+<div class="sc tr6" data-t="11" style="background:#F1E4C8">
+ <div class="tx" style="width:1500px"><p class="eb r" style="--i:0">The idea, in easy words</p><h2 class="t r" style="--i:1">Decoy is a food taster for the internet.</h2></div>
+ <div class="abs" style="left:120px;top:340px;width:1000px;height:520px">
+  <svg class="abs bobbing" style="left:360px;top:0" width="300" height="320" viewBox="0 0 300 330"><use href="#king"/></svg>
+  <div class="abs" style="left:100px;top:280px;width:860px;height:120px;background:#7A4A25;border-radius:14px"></div>
+  <div class="abs" style="left:150px;top:262px;width:140px;height:30px;background:#E8A317;border-radius:70px 70px 10px 10px"></div>
+  <div class="abs" style="left:700px;top:262px;width:140px;height:30px;background:#E8A317;border-radius:70px 70px 10px 10px"></div>
+  <svg class="abs rp" style="--i:2;left:-20px;top:120px" width="190" height="270" viewBox="0 0 200 300"><g class="taster"><use href="#taster"/></g></svg>
+  <div class="abs ouch mono" style="left:-30px;top:20px;background:#7BC043;color:#14211E;padding:10px 18px;border-radius:18px;font-size:28px;font-weight:500;opacity:0">ouch! poison!</div>
+  <p class="cp abs" style="left:120px;top:430px;width:840px;font-weight:700">The taster eats first. The king stays safe.</p>
+  <p class="cp abs" style="left:120px;top:480px;width:840px">Decoy is the taster. Nusrat Aunty is the king.</p>
+ </div>
+ <div class="abs" style="left:1160px;top:340px;width:640px;display:flex;flex-direction:column;gap:18px">
+  <p class="lead r" style="--i:2;font-size:32px">Do not open the risky door yourself. Send a <b style="color:#D2381F">fake you</b> first.</p>
+  <div class="card r" style="--i:3;flex-direction:row;align-items:center;gap:22px;padding:20px 28px"><span class="ct" style="color:#D2381F">1</span><span class="cp"><b>Paste</b> the link.</span></div>
+  <div class="card r" style="--i:4;flex-direction:row;align-items:center;gap:22px;padding:20px 28px"><span class="ct" style="color:#D2381F">2</span><span class="cp">A <b>fake you</b> opens it and plays along.</span></div>
+  <div class="card r" style="--i:5;flex-direction:row;align-items:center;gap:22px;padding:20px 28px"><span class="ct" style="color:#D2381F">3</span><span class="cp">We <b>watch the bait</b>. You get a clear warning.</span></div>
+ </div>
+</div>
+
+<!-- 8 HOW IT WORKS -->
+<div class="sc tr7" data-t="11">
+ <div class="tx" style="width:1500px"><p class="eb r" style="--i:0">How it works</p><h2 class="t r" style="--i:1;font-size:64px">Watch the fake you. Follow the bait.</h2></div>
+ <div class="abs" style="left:128px;top:300px;width:1664px;height:520px">
+  <div class="abs r" style="--i:2;left:0;top:30px;width:340px;height:170px;background:#FBF7EE;border:2px solid #1B1A17;border-radius:20px;padding:18px 24px"><p class="mono" style="font-size:22px;color:#D2381F">1</p><p class="cp" style="font-weight:700">Your link</p></div>
+  <div class="abs r" style="--i:3;left:440px;top:30px;width:340px;height:170px;background:#1F6F66;border-radius:20px;padding:18px 24px"><p class="mono" style="font-size:22px;color:#F3EBDD">2</p><p class="cp" style="font-weight:700;color:#fff">Safe room phone</p><svg class="abs" style="right:6px;bottom:0" width="74" height="110" viewBox="0 0 300 560"><use href="#cutout"/></svg></div>
+  <div class="abs r" style="--i:4;left:880px;top:30px;width:340px;height:170px;background:#FBF7EE;border:2px solid #1B1A17;border-radius:20px;padding:18px 24px"><p class="mono" style="font-size:22px;color:#D2381F">3</p><p class="cp" style="font-weight:700">The scam page</p></div>
+  <div class="abs r" style="--i:5;left:1324px;top:30px;width:340px;height:170px;background:#2A1F3D;border-radius:20px;padding:18px 24px"><p class="mono" style="font-size:22px;color:#E8A317">4</p><p class="cp" style="font-weight:700;color:#F3EBDD">Thief's server</p><svg class="abs" style="right:12px;bottom:6px" width="86" height="70" viewBox="0 0 360 300"><use href="#thief"/></svg></div>
+  <div class="abs r" style="--i:6;left:440px;top:290px;width:780px;height:150px;background:#FBF7EE;border:2px dashed #E8A317;border-radius:20px;padding:20px 28px"><p class="mono" style="font-size:22px;color:#B07A00">BAIT IN THE FAKE'S POCKET</p><p class="cp" style="margin-top:8px">Random and used once. If it leaks, we know which test it came from.</p></div>
+  <div class="abs r" style="--i:7;left:1324px;top:290px;width:340px;height:150px;background:#D2381F;border-radius:20px;padding:18px 24px"><p class="mono" style="font-size:22px;color:#fff">5</p><p class="cp" style="font-weight:700;color:#fff">BLOCK + signed report</p></div>
+  <svg class="abs r" style="--i:2;left:0;top:0" width="1664" height="520" viewBox="0 0 1664 520" fill="none" stroke-width="3" stroke-linecap="round"><path d="M340 115H430M780 115H870" stroke="#1B1A17"/><path d="M1220 115H1314" stroke="#D2381F" stroke-dasharray="10 8"/><path d="M610 200V280" stroke="#B07A00"/><path d="M1494 200V280" stroke="#D2381F"/></svg>
+  <div class="dot" style="top:106px"></div>
+ </div>
+ <div class="abs r" style="--i:8;left:128px;top:790px;width:1664px;display:flex;gap:14px;flex-wrap:wrap"><span class="chip next" style="font-size:22px">🔑 password</span><span class="chip next" style="font-size:22px">💳 card</span><span class="chip next" style="font-size:22px">🎟️ token</span><span class="chip next" style="font-size:22px">👛 wallet</span><span class="chip next" style="font-size:22px">🫥 hidden details</span><span class="chip next" style="font-size:22px">📍 location</span></div>
+ <p class="lead r" style="--i:9;font-size:30px;position:absolute;left:128px;top:870px;width:1664px">If a bait reaches a thief's server, we saw it happen. That is proof, not a guess.</p>
+</div>
+
+<!-- 9 UNDER THE HOOD -->
+<div class="sc tr8" data-t="14">
+ <div class="tx" style="width:1500px"><p class="eb r" style="--i:0">Under the hood · technical, in easy words</p><h2 class="t r" style="--i:1;font-size:64px">Five parts. Each one simple.</h2></div>
+ <div class="abs" style="left:120px;top:270px;width:1680px;display:flex;flex-direction:column;gap:14px">
+  <div class="card r" style="--i:2;flex-direction:row;gap:26px;align-items:center;padding:14px 26px"><span class="ct" style="color:#D2381F;width:50px">1</span><div style="width:760px"><p class="mono" style="font-size:22px;color:#1F6F66;font-weight:500">Safe room · Playwright + Chromium</p><p class="cp" style="font-size:23px">Pixel 7 and desktop profiles. A network guard blocks private addresses.</p></div><p class="cp" style="font-size:27px;width:760px;font-weight:700">A throwaway browser that acts like a real phone, then is deleted.</p></div>
+  <div class="card r" style="--i:3;flex-direction:row;gap:26px;align-items:center;padding:14px 26px"><span class="ct" style="color:#D2381F;width:50px">2</span><div style="width:760px"><p class="mono" style="font-size:22px;color:#1F6F66;font-weight:500">Bait · unique random values per scan</p><p class="cp" style="font-size:23px">Password, Luhn-valid card, storage token, wallet, hidden fields, GPS.</p></div><p class="cp" style="font-size:27px;width:760px;font-weight:700">A different fake you every time, so a leak points to one test.</p></div>
+  <div class="card r" style="--i:4;flex-direction:row;gap:26px;align-items:center;padding:14px 26px"><span class="ct" style="color:#D2381F;width:50px">3</span><div style="width:760px"><p class="mono" style="font-size:22px;color:#1F6F66;font-weight:500">Leak finder · multi-encoding match</p><p class="cp" style="font-size:23px">Plain, URL, base64, hex, MD5, SHA-1, SHA-256 in requests, WebSockets and beacons.</p></div><p class="cp" style="font-size:27px;width:760px;font-weight:700">Even if the thief disguises the password, we still spot it.</p></div>
+  <div class="card r" style="--i:5;flex-direction:row;gap:26px;align-items:center;padding:14px 26px"><span class="ct" style="color:#D2381F;width:50px">4</span><div style="width:760px"><p class="mono" style="font-size:22px;color:#1F6F66;font-weight:500">Rules · BLOCK only if "observed"</p><p class="cp" style="font-size:23px">Allowlists for login and payment providers. No risk scores.</p></div><p class="cp" style="font-size:27px;width:760px;font-weight:700">No guessing. A scary word on a page is not proof.</p></div>
+  <div class="card r" style="--i:6;flex-direction:row;gap:26px;align-items:center;padding:14px 26px"><span class="ct" style="color:#D2381F;width:50px">5</span><div style="width:760px"><p class="mono" style="font-size:22px;color:#1F6F66;font-weight:500">Receipt · SHA-256 chain + Ed25519 signature</p><p class="cp" style="font-size:23px">Canonical JSON report with a hash-chained timeline.</p></div><p class="cp" style="font-size:27px;width:760px;font-weight:700">A tamper-proof report anyone can verify.</p></div>
+ </div>
+</div>
+
+<!-- 10 PROOF -->
+<div class="sc tr9" data-t="10">
+ <div class="tx" style="width:1500px"><p class="eb r" style="--i:0">Does it work? Yes, today.</p><h2 class="t r" style="--i:1">10 lab scams. 10 right answers.</h2></div>
+ <div class="abs" style="left:120px;top:300px;display:grid;grid-template-columns:repeat(5,160px);gap:24px 28px">
+  <svg width="160" height="124" viewBox="0 0 160 124"><rect x="2" y="2" width="156" height="120" rx="12" fill="#FBF7EE" stroke="#1B1A17" stroke-width="3"/><rect x="2" y="2" width="156" height="26" rx="12" fill="#1B1A17"/><path d="M50 78L72 100L112 56" class="check" style="--i:0" fill="none" stroke="#1F6F66" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <svg width="160" height="124" viewBox="0 0 160 124"><rect x="2" y="2" width="156" height="120" rx="12" fill="#FBF7EE" stroke="#1B1A17" stroke-width="3"/><rect x="2" y="2" width="156" height="26" rx="12" fill="#1B1A17"/><path d="M50 78L72 100L112 56" class="check" style="--i:1" fill="none" stroke="#1F6F66" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <svg width="160" height="124" viewBox="0 0 160 124"><rect x="2" y="2" width="156" height="120" rx="12" fill="#FBF7EE" stroke="#1B1A17" stroke-width="3"/><rect x="2" y="2" width="156" height="26" rx="12" fill="#1B1A17"/><path d="M50 78L72 100L112 56" class="check" style="--i:2" fill="none" stroke="#1F6F66" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <svg width="160" height="124" viewBox="0 0 160 124"><rect x="2" y="2" width="156" height="120" rx="12" fill="#FBF7EE" stroke="#1B1A17" stroke-width="3"/><rect x="2" y="2" width="156" height="26" rx="12" fill="#1B1A17"/><path d="M50 78L72 100L112 56" class="check" style="--i:3" fill="none" stroke="#1F6F66" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <svg width="160" height="124" viewBox="0 0 160 124"><rect x="2" y="2" width="156" height="120" rx="12" fill="#FBF7EE" stroke="#1B1A17" stroke-width="3"/><rect x="2" y="2" width="156" height="26" rx="12" fill="#1B1A17"/><path d="M50 78L72 100L112 56" class="check" style="--i:4" fill="none" stroke="#1F6F66" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <svg width="160" height="124" viewBox="0 0 160 124"><rect x="2" y="2" width="156" height="120" rx="12" fill="#FBF7EE" stroke="#1B1A17" stroke-width="3"/><rect x="2" y="2" width="156" height="26" rx="12" fill="#1B1A17"/><path d="M50 78L72 100L112 56" class="check" style="--i:5" fill="none" stroke="#1F6F66" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <svg width="160" height="124" viewBox="0 0 160 124"><rect x="2" y="2" width="156" height="120" rx="12" fill="#FBF7EE" stroke="#1B1A17" stroke-width="3"/><rect x="2" y="2" width="156" height="26" rx="12" fill="#1B1A17"/><path d="M50 78L72 100L112 56" class="check" style="--i:6" fill="none" stroke="#1F6F66" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <svg width="160" height="124" viewBox="0 0 160 124"><rect x="2" y="2" width="156" height="120" rx="12" fill="#FBF7EE" stroke="#1B1A17" stroke-width="3"/><rect x="2" y="2" width="156" height="26" rx="12" fill="#1B1A17"/><path d="M50 78L72 100L112 56" class="check" style="--i:7" fill="none" stroke="#1F6F66" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <svg width="160" height="124" viewBox="0 0 160 124"><rect x="2" y="2" width="156" height="120" rx="12" fill="#FBF7EE" stroke="#1B1A17" stroke-width="3"/><rect x="2" y="2" width="156" height="26" rx="12" fill="#1B1A17"/><path d="M50 78L72 100L112 56" class="check" style="--i:8" fill="none" stroke="#1F6F66" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <svg width="160" height="124" viewBox="0 0 160 124"><rect x="2" y="2" width="156" height="120" rx="12" fill="#FBF7EE" stroke="#1B1A17" stroke-width="3"/><rect x="2" y="2" width="156" height="26" rx="12" fill="#1B1A17"/><path d="M50 78L72 100L112 56" class="check" style="--i:9" fill="none" stroke="#1F6F66" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+ </div>
+ <p class="cp abs r dim" style="--i:3;left:120px;top:620px;width:920px">Ten harmless pages we built, each doing one scam trick. Clean real sites raised no false alarm.</p>
+ <p class="cp abs r" style="--i:4;left:120px;top:730px;width:920px;font-weight:700">Every result is a signed report. Anyone can check it was not edited.</p>
+ <div class="abs" style="left:1130px;top:300px;width:670px;display:flex;flex-direction:column;gap:18px">
+  <div class="card rr" style="--i:2;flex-direction:row;gap:24px;align-items:center;padding:20px 28px"><span class="chip" style="background:#D2381F;color:#fff;width:170px;text-align:center">BLOCK</span><span class="cp">Bait was seen reaching a stranger.</span></div>
+  <div class="card rr" style="--i:3;flex-direction:row;gap:24px;align-items:center;padding:20px 28px"><span class="chip" style="background:#E8A317;color:#1B1A17;width:170px;text-align:center">WARN</span><span class="cp">Suspicious, but no proof of theft.</span></div>
+  <div class="card rr" style="--i:4;flex-direction:row;gap:24px;align-items:center;padding:20px 28px"><span class="chip" style="background:#1F6F66;color:#fff;width:170px;text-align:center">ALLOW</span><span class="cp">Bait stayed where it should.</span></div>
+  <div class="card rr" style="--i:5;flex-direction:row;gap:24px;align-items:center;padding:20px 28px"><span class="chip" style="background:#7A7160;color:#fff;width:170px;text-align:center">UNSURE</span><span class="cp">The scam hid from our bot. We say so.</span></div>
+ </div>
+</div>
+
+<!-- 11 SUPABASE -->
+<div class="sc tr11" data-t="12">
+ <div class="tx" style="width:1500px"><p class="eb r" style="--i:0">Built on Supabase</p><h2 class="t r" style="--i:1;font-size:64px">Five Supabase features, one job each.</h2></div>
+ <div class="abs" style="left:120px;top:270px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px">
+  <div class="card r" style="--i:2;gap:6px;padding:22px 28px"><p class="ct" style="font-size:32px">Auth</p><p class="cp" style="font-size:24px">Each person sees only their own scans.</p><p class="mono" style="font-size:20px;color:#1F6F66">row-level: user_id = auth.uid()</p></div>
+  <div class="card r" style="--i:3;gap:6px;padding:22px 28px"><p class="ct" style="font-size:32px">Postgres + RLS</p><p class="cp" style="font-size:24px">The database refuses a BLOCK with no proof.</p><p class="mono" style="font-size:20px;color:#1F6F66">CHECK (severity&lt;&gt;'block' OR level='observed')</p></div>
+  <div class="card r" style="--i:4;gap:6px;padding:22px 28px"><p class="ct" style="font-size:32px">Realtime</p><p class="cp" style="font-size:24px">Watch the fake you work, live. Workers pick up new jobs.</p><p class="mono" style="font-size:20px;color:#1F6F66">Postgres changes → browser</p></div>
+  <div class="card r" style="--i:5;gap:6px;padding:22px 28px"><p class="ct" style="font-size:32px">Storage</p><p class="cp" style="font-size:24px">Private bucket for screenshots and reports.</p><p class="mono" style="font-size:20px;color:#1F6F66">{user}/{scan}/… + signed URLs</p></div>
+  <div class="card r" style="--i:6;gap:6px;padding:22px 28px"><p class="ct" style="font-size:32px">Edge Functions</p><p class="cp" style="font-size:24px">Public link-check API and report verifier.</p><p class="mono" style="font-size:20px;color:#1F6F66">verify Ed25519 signature</p></div>
+  <div class="card r" style="--i:7;gap:8px;padding:22px 28px;background:#E8A317;border-color:#E8A317"><span class="chip" style="background:#1B1A17;color:#F3EBDD">Connected</span><p class="cp" style="font-size:24px">Live now: scans saved to Postgres with the no-proof-no-BLOCK rule. Next: Realtime feed, Auth, Storage, Edge Function.</p></div>
+ </div>
+ <div class="abs r" style="--i:8;left:120px;top:760px;width:1680px;display:flex;align-items:center;gap:16px;font-size:26px;font-weight:700">
+  <span class="card" style="padding:14px 22px;flex-direction:row">You paste a link</span><span style="color:#D2381F;font-size:36px">→</span>
+  <span class="card" style="padding:14px 22px;flex-direction:row">Row in <span class="mono" style="font-size:22px">scans</span></span><span style="color:#D2381F;font-size:36px">→</span>
+  <span class="card" style="padding:14px 22px;flex-direction:row;background:#1F6F66;color:#fff;border-color:#1F6F66">Worker (calls out only)</span><span style="color:#D2381F;font-size:36px">→</span>
+  <span class="card" style="padding:14px 22px;flex-direction:row">Findings + report</span><span style="color:#D2381F;font-size:36px">→</span>
+  <span class="card" style="padding:14px 22px;flex-direction:row">Live on screen</span>
+ </div>
+ <p class="lead r" style="--i:9;font-size:28px;position:absolute;left:120px;top:880px">The worker uses a service key. The sandbox browser never sees any key.</p>
+</div>
+
+<!-- 12 PHONES -->
+<div class="sc tr10" data-t="11">
+ <div class="tx" style="width:1500px"><p class="eb r" style="--i:0">Reaching Nusrat Aunty's phone</p><h2 class="t r" style="--i:1">Six doors. No scary permissions.</h2></div>
+ <svg class="abs bobbing" style="left:120px;top:300px" width="330" height="616" viewBox="0 0 300 560"><use href="#sana-phone-happy" style="--scr:#1F6F66"/></svg>
+ <div class="abs" style="left:500px;top:300px;width:1300px;display:grid;grid-template-columns:1fr 1fr;gap:22px">
+  <div class="card r" style="--i:2;gap:8px;padding:22px 28px"><span class="chip built">Built</span><p class="ct" style="font-size:32px">Web app</p><p class="cp" style="font-size:24px">Paste any link, get the full report.</p></div>
+  <div class="card r" style="--i:3;gap:8px;padding:22px 28px"><span class="chip built">Built</span><p class="ct" style="font-size:32px">Browser extension</p><p class="cp" style="font-size:24px">Checks links and every download (pictures, songs, videos, files).</p></div>
+  <div class="card r" style="--i:4;gap:8px;padding:22px 28px"><span class="chip plan">Planned</span><p class="ct" style="font-size:32px">Share to Decoy</p><p class="cp" style="font-size:24px">Share from WhatsApp, check before opening.</p></div>
+  <div class="card r" style="--i:5;gap:8px;padding:22px 28px"><span class="chip plan">Planned</span><p class="ct" style="font-size:32px">Default browser</p><p class="cp" style="font-size:24px">Every link opens in the safe room first.</p></div>
+  <div class="card r" style="--i:6;gap:8px;padding:22px 28px"><span class="chip built">Built (web)</span><p class="ct" style="font-size:32px">App file (APK) check</p><p class="cp" style="font-size:24px">Checks an app file like her fake app: permissions, signing, SDKs.</p></div>
+  <div class="card r" style="--i:7;gap:8px;padding:22px 28px"><span class="chip plan">Later</span><p class="ct" style="font-size:32px">Cloud phone</p><p class="cp" style="font-size:24px">A real Android in the cloud holds the bait.</p></div>
+ </div>
+ <p class="lead r" style="--i:9;font-size:28px;position:absolute;left:500px;top:935px;width:1300px">We never read her screen or notifications. The risky part runs in our cloud, not on her phone.</p>
+</div>
+
+<!-- 13 LIMITS + WHO -->
+<div class="sc tr12" data-t="12" style="background:#EFE3C9">
+ <div class="tx" style="width:1500px"><p class="eb r" style="--i:0">Honest limits · and who it is for</p><h2 class="t r" style="--i:1;font-size:64px">What we do not do. Who we help.</h2></div>
+ <div class="abs" style="left:120px;top:290px;width:900px;display:flex;flex-direction:column;gap:16px">
+  <div class="card r" style="--i:2;flex-direction:row;gap:20px;align-items:center;padding:16px 24px"><span class="ct" style="color:#D2381F;font-size:42px">✕</span><span class="cp" style="font-size:26px"><b>Not an antivirus.</b> It checks links and files. It does not scan the phone.</span></div>
+  <div class="card r" style="--i:3;flex-direction:row;gap:20px;align-items:center;padding:16px 24px"><span class="ct" style="color:#D2381F;font-size:42px">✕</span><span class="cp" style="font-size:26px"><b>Scams can hide.</b> If one spots our bot we say UNSURE, never a fake all-clear.</span></div>
+  <div class="card r" style="--i:4;flex-direction:row;gap:20px;align-items:center;padding:16px 24px"><span class="ct" style="color:#D2381F;font-size:42px">✕</span><span class="cp" style="font-size:26px"><b>Never pays.</b> One login form with fake data. Never a card form.</span></div>
+  <div class="card r" style="--i:5;flex-direction:row;gap:20px;align-items:center;padding:16px 24px"><span class="ct" style="color:#E8A317;font-size:42px">…</span><span class="cp" style="font-size:26px"><b>Web and extension work today.</b> Android comes next.</span></div>
+ </div>
+ <div class="abs" style="left:1080px;top:290px;width:720px;display:flex;flex-direction:column;gap:16px">
+  <div class="card r" style="--i:3;flex-direction:row;gap:20px;align-items:center;padding:14px 24px"><svg width="70" height="130" viewBox="40 40 220 520"><use href="#sana-happy"/></svg><span class="cp" style="font-size:26px"><b>Families.</b> Free. Plain words, Urdu next.</span></div>
+  <div class="card r" style="--i:4;flex-direction:row;gap:20px;align-items:center;padding:14px 24px"><svg width="120" height="96" viewBox="0 0 220 204"><use href="#bank"/></svg><span class="cp" style="font-size:26px"><b>Banks and wallets.</b> A link-check API.</span></div>
+  <div class="card r" style="--i:5;flex-direction:row;gap:20px;align-items:center;padding:14px 24px"><svg width="120" height="96" viewBox="0 20 200 280"><use href="#officer"/></svg><span class="cp" style="font-size:26px"><b>Authorities.</b> A signed report that names the thief's server.</span></div>
+ </div>
+ <p class="lead r dim" style="--i:7;font-size:26px;position:absolute;left:120px;top:900px">The groups on the right are ideas we plan to test. They are not validated yet.</p>
+</div>
+
+<!-- 14 DEMO -->
+<div class="sc tr14" data-t="10">
+ <div class="tx" style="width:1500px"><p class="eb r" style="--i:0">What you will see</p><h2 class="t r" style="--i:1">A 3-minute live demo.</h2></div>
+ <div class="abs" style="left:160px;top:430px;width:1600px;height:10px;background:#D9CBB2;border-radius:5px"></div>
+ <div class="abs bar" style="left:160px;top:430px;width:1600px;height:10px;background:#D2381F;border-radius:5px"></div>
+ <svg class="abs" style="left:150px;top:350px;animation:walk 2.4s ease-in-out .5s both" width="80" height="150" viewBox="0 0 300 560"><use href="#sana-happy"/></svg>
+ <div class="abs r" style="--i:2;left:120px;top:500px;width:380px"><p class="mono" style="font-size:32px;color:#D2381F">0:00 – 0:30</p><p class="ct" style="font-size:34px;margin:8px 0">Nusrat Aunty's story</p><p class="cp" style="font-size:25px">One breath. Make them feel it.</p><span class="chip next" style="margin-top:12px">Usefulness</span></div>
+ <div class="abs r" style="--i:3;left:540px;top:500px;width:380px"><p class="mono" style="font-size:32px;color:#D2381F">0:30 – 1:30</p><p class="ct" style="font-size:34px;margin:8px 0">Live scan</p><p class="cp" style="font-size:25px">Paste a phishing link. Watch the bait leave.</p><span class="chip built" style="margin-top:12px">Function</span></div>
+ <div class="abs r" style="--i:4;left:960px;top:500px;width:380px"><p class="mono" style="font-size:32px;color:#D2381F">1:30 – 2:15</p><p class="ct" style="font-size:34px;margin:8px 0">The proof</p><p class="cp" style="font-size:25px">BLOCK verdict. Verify the signed report.</p><span class="chip plan" style="margin-top:12px">Clarity</span></div>
+ <div class="abs r" style="--i:5;left:1380px;top:500px;width:400px"><p class="mono" style="font-size:32px;color:#D2381F">2:15 – 3:00</p><p class="ct" style="font-size:34px;margin:8px 0">Supabase + next</p><p class="cp" style="font-size:25px">Extension demo, Supabase, what we need.</p><span class="chip next" style="margin-top:12px">Usefulness</span></div>
+</div>
+
+<!-- 15 CLOSE -->
+<div class="sc gn tr15" data-t="14" style="background:linear-gradient(#0F3B33,#12493F 60%,#1F6F66)">
+ <div class="abs" style="left:1560px;top:150px;width:150px;height:150px;border-radius:50%;background:#E8A317;box-shadow:0 0 90px #E8A317aa"></div>
+ <svg class="abs" style="left:900px;top:640px;color:#0B2B25" width="1020" height="300" viewBox="0 0 900 260" preserveAspectRatio="none"><use href="#mosque"/></svg>
+ <svg class="abs rp" style="--i:3;left:960px;top:430px" width="190" height="400" viewBox="0 0 140 280"><use href="#girl"/></svg>
+ <svg class="abs bobbing" style="left:1180px;top:290px" width="330" height="616" viewBox="0 0 300 560"><use href="#sana-phone-happy" style="--scr:#D2381F"/></svg>
+ <div class="abs" style="left:1500px;top:360px;width:300px;height:560px"><svg width="300" height="560" viewBox="0 0 300 560" class="rr" style="--i:4"><g style="transform:rotate(14deg);transform-origin:150px 560px"><use href="#cutout"/></g><path d="M120 60l20 24-26 4 22 18M190 120l-24 14 28 8" stroke="#1B1A17" stroke-width="5" fill="none"/></svg></div>
+ <div class="abs rp" style="--i:5;left:1000px;top:200px;background:#D2381F;color:#fff;border-radius:24px;padding:16px 24px;width:560px;font-weight:700;font-size:26px">DECOY: BLOCKED. This page tried to send a fake password to a stranger.</div>
+ <div class="abs rp" style="--i:7;left:1250px;top:970px;background:#E8A317;color:#1B1A17;border-radius:18px;padding:10px 26px;font:700 36px Fraunces,serif;transform:rotate(-3deg)">Rs 85,000 and Hira's photos — safe</div>
+ <div class="tx" style="width:860px">
+  <p class="eb r" style="--i:0">Chapter 4 · Next time</p>
+  <h2 class="t r" style="--i:1">Nusrat Aunty's phone asks Decoy first.</h2>
+  <p class="lead r" style="--i:2">The fake Nusrat Aunty took the hit. The real one kept Hira's fees and Hira's photos.</p>
+  <h2 class="t r" style="--i:5;font-size:60px;color:#E8A317;margin-top:30px">Let the scam rob a fake you.</h2>
+  <p class="mono dim r" style="--i:6;font-size:26px">[Your name] · [team] · [email]</p>
+ </div>
+</div>
+
+</div>
+
+<!-- controls -->
+<div id="pbar"></div>
+<button class="side L" id="prev" title="Previous (←)">‹</button>
+<button class="side R" id="next" title="Next (→)">›</button>
+<div id="ui"><button id="first" title="Restart">⏮</button><div id="dots"></div><span id="cnt">1/15</span><button id="auto">▶ Auto</button><button id="fs">⛶</button></div>
+
+<script>
+const st=document.getElementById('stage'),scs=[...document.querySelectorAll('.sc')],dots=document.getElementById('dots'),cnt=document.getElementById('cnt'),pb=document.getElementById('pbar');
+let cur=-1,auto=false,t0=0,timer=null;
+scs.forEach((s,i)=>{const d=document.createElement('i');d.onclick=()=>go(i);dots.appendChild(d)});
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);st.style.transform=`scale(${s}) translate(-50%,-50%)`}
+addEventListener('resize',fit);fit();
+function countUp(el,to,ms){const s=performance.now();(function f(n){const p=Math.min(1,(n-s)/ms),e=1-Math.pow(1-p,3);el.textContent=Math.round(to*e).toLocaleString('en-US');if(p<1)requestAnimationFrame(f)})(s)}
+function countDown(el,from,pre,delay,ms){el.textContent=pre+from.toLocaleString('en-US');setTimeout(()=>{if(!el.closest('.on'))return;const s=performance.now();(function f(n){const p=Math.min(1,(n-s)/ms),e=p*p;el.textContent=pre+Math.round(from*(1-e)).toLocaleString('en-US');if(p<1)requestAnimationFrame(f)})(s)},delay)}
+let cleanup=null;
+function go(i){
+ i=Math.max(0,Math.min(scs.length-1,i));if(i===cur)return;
+ clearTimeout(cleanup);
+ const old=cur>=0?scs[cur]:null,nw=scs[i];
+ scs.forEach(s=>{if(s!==old&&s!==nw){s.classList.remove('on');s.style.zIndex=''}});
+ if(old)old.style.zIndex=1;
+ nw.style.zIndex=2;nw.classList.remove('on');void nw.offsetWidth;nw.classList.add('on');
+ cleanup=setTimeout(()=>{if(old&&old!==nw){old.classList.remove('on');old.style.zIndex=''}},900);
+ cur=i;cnt.textContent=(i+1)+'/'+scs.length;
+ [...dots.children].forEach((d,k)=>d.classList.toggle('a',k===i));
+ nw.querySelectorAll('[data-up]').forEach(e=>{e.textContent='0';setTimeout(()=>countUp(e,+e.dataset.up,1000),500)});
+ nw.querySelectorAll('[data-count]').forEach(e=>countDown(e,+e.dataset.count,e.dataset.pre||'',+(e.dataset.delay||1500),1200));
+ t0=performance.now();
+}
+const next=()=>go(cur+1),prev=()=>go(cur-1);
+document.getElementById('next').onclick=next;document.getElementById('prev').onclick=prev;
+document.getElementById('first').onclick=()=>{cur=-1;go(0)};
+document.getElementById('fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+const ab=document.getElementById('auto');
+ab.onclick=()=>{auto=!auto;ab.classList.toggle('on2',auto);ab.textContent=auto?'⏸ Auto':'▶ Auto';t0=performance.now();if(!auto)pb.style.width='0'};
+addEventListener('keydown',e=>{
+ if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();next()}
+ else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();prev()}
+ else if(e.key==='Home')go(0);else if(e.key==='End')go(scs.length-1);
+ else if(e.key==='f'||e.key==='F')document.getElementById('fs').click();
+ else if(e.key==='a'||e.key==='A')ab.click();
+});
+let sx=null;addEventListener('touchstart',e=>sx=e.touches[0].clientX);addEventListener('touchend',e=>{if(sx==null)return;const d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>50)(d<0?next:prev)();sx=null});
+(function tick(n){if(auto&&cur>=0){const el=(n-t0)/1000,d=+scs[cur].dataset.t;pb.style.width=Math.min(el/d,1)*100+'%';if(el>=d){if(cur<scs.length-1)next();else ab.click()}}requestAnimationFrame(tick)})(0);
+go(0);
+</script></body></html>

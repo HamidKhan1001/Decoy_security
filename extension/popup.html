@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="ui.css">
+<div class="wrap"><h1>Decoy</h1><p class="s">Checks links and downloaded files. Nothing else.</p>
+<div id="setup" class="err" hidden></div>
+<h2>Check a link</h2><div class="row"><input id="u" type="text" placeholder="Paste a link here"><button id="go">Check</button></div>
+<button class="g" id="cur" style="width:100%">Check the page I'm on</button>
+<h2>Check a file</h2><div class="drop" id="drop">Drop a picture, song, video, PDF or app here<br><span class="note">or click to choose</span></div><input type="file" id="pick" hidden>
+<div id="out"></div><div id="out2"></div>
+<h2>Recent</h2><div id="hist"></div>
+<h2>Settings</h2>
+<label class="c"><input type="checkbox" id="gate"><span>Gate mode: check links to other websites before they open<br><span class="note">Hold Alt while clicking to skip once.</span></span></label>
+<label class="c"><input type="checkbox" id="an"><span>Show what the safe room saw (screenshot and plain advice)</span></label>
+<label class="c"><input type="checkbox" id="auto"><span>Check every download automatically</span></label>
+<p><a href="#" id="opt">Open full settings</a></p></div>
+<script src="common.js"></script><script src="popup.js"></script>

@@ -1,0 +1,8 @@
+node_modules/
+.env
+app/data/
+supabase/supabase/.temp/
+supabase/supabase/.branches/
+*.zip
+.DS_Store
+_*.mjs
