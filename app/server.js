@@ -14,7 +14,9 @@ import { checkMedia, fetchForCheck } from './lib/mediacheck.js';
 import { analysePage } from './lib/pageview.js';
 import { readQr, describeQr } from './lib/qr.js';
 import { limiter } from './lib/queue.js';
-import { pushRun, cloudOn, cloudCount } from './lib/cloud.js';
+import { keyFrom, keySource, pickModel, explainRun, AiError } from './lib/ai.js';
+import { listScams, tally, toCsv, abuseText } from './lib/registry.js';
+import { pushRun, cloudOn, cloudCount, overview as cloudOverview, tryUnprovenBlock, anonCheck } from './lib/cloud.js';
 const toCloud = run => { pushRun(run).then(r => { if (r && !r.skipped) run.cloud = r.id; }).catch(e => console.log('[cloud]', String(e.message || e).slice(0, 200))); };
 import { getBrowser } from './lib/scan.js';
 const scanQueue = limiter(2);
@@ -25,7 +27,7 @@ import { labRouter, SCENARIOS } from './lib/labsite.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 4177);
-const DATA = path.join(__dirname, 'data');
+const DATA = process.env.DECOY_DATA || path.join(__dirname, 'data');
 for (const d of ['uploads', 'apks', 'runs', 'shots', 'quarantine', 'evidence']) fs.mkdirSync(path.join(DATA, d), { recursive: true });
 setDemoPort(PORT);
 
@@ -47,7 +49,7 @@ app.use((req, res, next) => {
     const o = req.headers.origin;
     if (isExtOrigin(o)) {
       res.setHeader('Access-Control-Allow-Origin', o); res.setHeader('Vary', 'Origin');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Decoy-Token'); res.setHeader('Access-Control-Allow-Methods', 'GET,POST,DELETE,OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Decoy-Token, X-OpenAI-Key'); res.setHeader('Access-Control-Allow-Methods', 'GET,POST,DELETE,OPTIONS');
       if (req.method === 'OPTIONS') return res.status(204).end();
       if (!req.path.startsWith('/api/') || req.path === '/api/extension/pair' || !tokenOk(req.headers['x-decoy-token'])) return res.status(401).json({ error: 'The extension is not paired. Open the Decoy app, go to "Browser extension" and copy the pairing code into the extension settings.' });
     } else if (o && !okHost.has(o.replace(/^https?:\/\//, ''))) return res.status(403).send('Bad origin');
@@ -131,6 +133,22 @@ app.post('/api/apk/analyze', upload.single('apk'), async (req, res) => {
 // ---------- EXTENSION HELPERS ----------
 app.get('/api/extension/pair', (req, res) => res.json({ token: EXT_TOKEN, server: `http://127.0.0.1:${PORT}`, extensionPath: path.resolve(__dirname, '..', 'extension') }));
 app.get('/api/cloud', async (req, res) => res.json({ enabled: cloudOn(), saved: await cloudCount().catch(() => null) }));
+app.get('/api/scams', (req, res) => { const list = listScams(runs); res.json({ total: list.length, techniques: tally(list), items: list }); });
+app.get('/api/scams/export.csv', (req, res) => { res.setHeader('Content-Disposition', 'attachment; filename="decoy-scam-registry.csv"'); res.type('text/csv').send(toCsv(listScams(runs))); });
+app.get('/api/scams/:id/abuse-report', (req, res) => { const r = runs.get(req.params.id); if (!r?.report) return res.status(404).json({ error: 'not found' }); res.type('text/plain').send(abuseText(r)); });
+app.get('/api/ai/status', (req, res) => res.json({ available: !!keyFrom(req), source: keySource(req) }));
+app.post('/api/ai/test', async (req, res) => { try { const k = keyFrom(req); if (!k) throw new AiError('No OpenAI key yet.'); res.json({ ok: true, model: await pickModel(k) }); } catch (e) { res.status(e.status || 400).json({ error: String(e.message || e) }); } });
+app.post('/api/ai/explain', async (req, res) => {
+  try {
+    const key = keyFrom(req); if (!key) throw new AiError('No OpenAI key yet. Add one in the extension settings, or put OPENAI_API_KEY in app/.env.');
+    const run = runs.get(String(req.body?.id || '')); if (!run?.report) throw new AiError('That result was not found.', 404);
+    const r = await explainRun({ key, run, lang: req.body?.lang === 'ur' ? 'ur' : 'en', withImage: req.body?.image === true, DATA });
+    res.json({ ok: true, ...r });
+  } catch (e) { res.status(e.status && e.status >= 400 && e.status < 600 ? e.status : 400).json({ error: String(e.message || e) }); }
+});
+app.get('/api/cloud/overview', async (req, res) => { try { res.json(await cloudOverview()); } catch (e) { res.status(502).json({ error: String(e.message || e) }); } });
+app.post('/api/cloud/try-unproven-block', async (req, res) => { try { res.json(await tryUnprovenBlock()); } catch (e) { res.status(502).json({ error: String(e.message || e) }); } });
+app.get('/api/cloud/anon-check', async (req, res) => { try { res.json(await anonCheck()); } catch (e) { res.status(502).json({ error: String(e.message || e) }); } });
 app.get('/api/ping', (req, res) => res.json({ ok: true, name: 'Decoy', version: '0.1.0' }));
 // Instant look at the link text only (no visit). Used by the extension gate for an immediate first answer.
 app.post('/api/quick', (req, res) => {
@@ -142,7 +160,7 @@ app.get('/api/status/:id', (req, res) => {
   const r = runs.get(req.params.id); if (!r) return res.status(404).json({ error: 'not found' });
   const rep = r.report, v = rep?.verdict;
   const flist = (rep?.findings || rep?.flags || []).filter(f => f.severity !== 'info').slice(0, 6).map(f => ({ severity: f.severity, level: f.level, title: f.title, detail: f.detail }));
-  res.json({ id: r.id, kind: r.kind, status: r.status, step: r.step || null, error: r.error || null, title: r.kind === 'scan' ? r.url : r.name, decision: r.decision || v?.decision || null, reason: v?.reason || null, advice: v?.advice || [], findings: flist, counts: v?.counts || null, qr: r.report?.qr || null, analysis: r.kind === 'scan' ? (() => { try { return analysePage(rep); } catch { return null; } })() : null });
+  res.json({ id: r.id, kind: r.kind, status: r.status, step: r.step || null, error: r.error || null, title: r.kind === 'scan' ? r.url : r.name, decision: r.decision || v?.decision || null, reason: v?.reason || null, advice: v?.advice || [], findings: flist, counts: v?.counts || null, cloud: !!r.cloud, qr: r.report?.qr || null, analysis: r.kind === 'scan' ? (() => { try { return analysePage(rep); } catch { return null; } })() : null });
 });
 const rm = f => { try { fs.rmSync(f, { force: true }); } catch {} };
 async function withQr(result, file) {

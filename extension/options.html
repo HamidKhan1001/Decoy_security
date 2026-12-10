@@ -10,5 +10,13 @@
 <div class="row"><button class="g" id="perm">Allow all sites (checks logged-in downloads)</button></div><p class="note">Optional. Without it, Decoy asks its own app to re-download the file, which fails for files behind a login.</p>
 <h2>4. Gate mode: sites to skip</h2><textarea id="allow" rows="3" placeholder="one site per line, e.g. mybank.com"></textarea><label class="c"><input type="checkbox" id="gate"><span>Gate mode on</span></label>
 <div class="row"><button id="save2">Save</button></div><div id="msg2" class="note"></div>
+<h2>5. AI explanations (OpenAI)</h2>
+<p class="note">Optional. After a check, the AI explains the result in simple words. It never changes the verdict. Your key stays in this browser and is sent only to the Decoy app on your computer, which passes it to OpenAI. OpenAI receives the verdict, the findings and, if ticked, a screenshot of the page.</p>
+<input id="okey" type="password" placeholder="OpenAI API key (starts with sk-)">
+<div style="height:6px"></div><select id="lang" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px"><option value="en">English</option><option value="ur">اردو (Urdu)</option></select>
+<label class="c"><input type="checkbox" id="aion"><span>Use AI explanations</span></label>
+<label class="c"><input type="checkbox" id="aiauto"><span>Explain automatically for warnings and blocks (uses a little credit each time)</span></label>
+<label class="c"><input type="checkbox" id="aiimg"><span>Also let the AI look at the page screenshot</span></label>
+<div class="row"><button id="aisave">Save and test key</button></div><div id="aimsg" class="note"></div>
 <h2>Honest limits</h2><p class="note">Decoy is not a virus scanner. ALLOW means "these checks found nothing", never "safe". Files are checked for disguise, hidden programs, risky content and unusual structure; there is no signature database.</p></div>
 <script src="common.js"></script><script src="options.js"></script>

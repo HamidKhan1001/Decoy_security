@@ -2,7 +2,7 @@
 // Talks ONLY to the Decoy app on this computer (the server address you set in settings).
 (function (g) {
   const api = g.browser || g.chrome;
-  const DEFAULTS = { server: 'http://127.0.0.1:4177', token: '', consent: false, gate: false, autoDownloads: true, analyse: true, notify: true, allow: [], history: [], verdicts: {} };
+  const DEFAULTS = { server: 'http://127.0.0.1:4177', token: '', consent: false, gate: false, autoDownloads: true, analyse: true, openaiKey: '', aiOn: true, aiAuto: true, aiImage: true, lang: 'en', notify: true, allow: [], history: [], verdicts: {} };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   async function cfg() { return { ...DEFAULTS, ...(await api.storage.local.get(DEFAULTS)) }; }
   async function setCfg(p) { await api.storage.local.set(p); }
@@ -11,6 +11,7 @@
     const c = await cfg();
     if (!c.token) throw new Error('NOT_PAIRED');
     const headers = { 'X-Decoy-Token': c.token }; let body;
+    if (path.startsWith('/api/ai/') && c.openaiKey) headers['X-OpenAI-Key'] = c.openaiKey; // goes only to the Decoy app on this computer
     if (json) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(json); } else if (form) body = form;
     let r; try { r = await fetch(c.server.replace(/\/$/, '') + path, { method, headers, body }); } catch { throw new Error('NO_SERVER'); }
     const j = await r.json().catch(() => ({}));
@@ -30,6 +31,10 @@
     const fd = new FormData(); fd.append('file', blob, name); fd.append('name', name); fd.append('mime', blob.type || '');
     const r = await call('/api/file/check', { method: 'POST', form: fd }); const s = await status(r.id); return { ...s, runId: r.id };
   }
+  const aiTest = () => call('/api/ai/test', { method: 'POST', json: {} });
+  async function explain(runId) { const c = await cfg(); return call('/api/ai/explain', { method: 'POST', json: { id: runId, lang: c.lang, image: !!c.aiImage } }); }
+  async function aiReady() { const c = await cfg(); if (!c.aiOn) return false; if (c.openaiKey) return true; try { return !!(await call('/api/ai/status')).available; } catch { return false; } }
+  async function pageUrl(hash) { const c = await cfg(); return c.server.replace(/\/$/, '') + '/#/' + hash; }
   async function reportUrl(runId) { const c = await cfg(); return c.server.replace(/\/$/, '') + '/#/run/' + runId; }
 
   async function remember(entry) {
@@ -51,5 +56,5 @@
     return m;
   };
   const baseName = p => String(p || '').split(/[\\/]/).pop();
-  g.Decoy = { api, cfg, setCfg, call, startScan, status, waitFor, checkLink, checkFileUrl, checkFileBlob, reportUrl, remember, VERDICT, friendly, sleep, baseName };
+  g.Decoy = { aiReady, pageUrl, aiTest, explain, api, cfg, setCfg, call, startScan, status, waitFor, checkLink, checkFileUrl, checkFileBlob, reportUrl, remember, VERDICT, friendly, sleep, baseName };
 })(typeof self !== 'undefined' ? self : window);
