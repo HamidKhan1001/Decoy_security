@@ -6,3 +6,5 @@ supabase/supabase/.branches/
 *.zip
 .DS_Store
 _*.mjs
+decoy-pitch.html
+docs/
