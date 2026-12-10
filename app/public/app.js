@@ -212,7 +212,7 @@ async function scamsPage() {
 async function supabasePage() {
   const o = await api('/api/cloud/overview');
   if (!o.enabled) { show(h('h1', {}, 'Supabase'), h('p', { class: 'lead' }, 'Cloud saving is off. Put SUPABASE_URL and SUPABASE_SERVICE_KEY in app/.env and restart the app.')); return; }
-  const out1 = h('div', { class: 'note' }), out2 = h('div', { class: 'note' });
+  const out1 = h('div', { class: 'note' }), out2 = h('div', { class: 'note' }), evBox = h('div', {}, 'Loading…'), liveStatus = h('p', { class: 'dim' }, 'Connecting…'), liveList = h('div', {});
   const b1 = h('button', {}, 'Try to save a BLOCK with no proof'), b2 = h('button', { class: 'ghost' }, 'Read the data with only the public key');
   b1.onclick = async () => { b1.disabled = true; out1.textContent = 'Asking the database…'; try { const r = await post('/api/cloud/try-unproven-block', {}); out1.replaceChildren(r.error ? h('span', { class: 'err' }, r.error) : r.refused ? h('div', {}, h('b', { class: 'ok' }, 'REFUSED by the database. '), `Rule: ${r.constraint || r.code}. A BLOCK must rest on something we observed. Nothing was written.`) : h('span', { class: 'err' }, r.note)); } catch (e) { out1.textContent = e.message; } b1.disabled = false; };
   b2.onclick = async () => { b2.disabled = true; out2.textContent = 'Asking with the public key…'; try { const r = await api('/api/cloud/anon-check'); out2.replaceChildren(h('div', {}, h('b', { class: r.scansVisibleToAnon === 0 ? 'ok' : 'err' }, `Public key sees ${r.scansVisibleToAnon} of ${r.scansInDatabase} saved scans. `), 'Row-level security hides every row from anyone who is not the signed-in owner.')); } catch (e) { out2.textContent = e.message; } b2.disabled = false; };
@@ -222,10 +222,33 @@ async function supabasePage() {
     o.latest.length ? table(['When', 'Type', 'Target', 'Verdict', 'Report hash'], o.latest.map(r => [new Date(r.created_at).toLocaleString(), r.kind, String(r.target).slice(0, 60), r.decision, h('span', { class: 'mono small' }, String(r.report_sha256).slice(0, 14) + '…')])) : h('p', { class: 'dim' }, 'Nothing saved yet. Run a scan.'),
     h('h2', {}, '2. The database enforces "no proof, no BLOCK"'), h('p', { class: 'small dim' }, 'A CHECK rule in Postgres: severity <> \'block\' OR level = \'observed\'.'), h('div', { class: 'actions' }, b1), out1,
     h('h2', {}, '3. Row-level security'), h('div', { class: 'actions' }, b2), out2,
-    h('h2', {}, '4. Storage and Realtime'), h('ul', {}, h('li', {}, o.bucket ? `Private bucket "${o.bucket.name}" exists (public: ${o.bucket.public ? 'yes' : 'no'}, ${o.bucket.limitMB} MB per file). Screenshot uploads are not built yet.` : 'Bucket not found.'), h('li', {}, 'Realtime is switched on for the scans table. The live feed in the extension is not built yet.')));
+    h('h2', {}, '4. Storage: the evidence locker'), h('p', { class: 'small dim' }, 'Each saved scan also puts its signed report and screenshot in a private bucket. Nobody can open them without a link we sign for 5 minutes.'), evBox,
+    h('h2', {}, '5. Realtime: live feed'), h('p', { class: 'small dim' }, 'This page listens on a Supabase Realtime channel. When any scan finishes, the app broadcasts only the verdict (never the link) and this list updates by itself.'), liveStatus, liveList);
+  loadEvidence(evBox); startLive(liveStatus, liveList);
+}
+async function loadEvidence(box) {
+  try {
+    const e = await api('/api/cloud/evidence'); if (!e.enabled) { box.textContent = 'Cloud saving is off.'; return; }
+    if (!e.latest.length) { box.textContent = 'No evidence uploaded yet. Run a scan.'; return; }
+    box.replaceChildren(...e.latest.map(r => h('div', { class: 'note' }, h('b', {}, 'Scan ' + r.run), h('div', {}, ...r.files.flatMap(f => { const a = h('a', { href: '#' }, `${f.name} (${f.bytes ? Math.round(f.bytes / 1024) + ' KB' : ''})`); a.onclick = async ev => { ev.preventDefault(); try { const l = await api('/api/cloud/evidence-link?path=' + encodeURIComponent(`scans/${r.run}/${f.name}`)); a.textContent = `Opened with a signed link (expires in ${l.expiresIn / 60} min). Direct public access gives HTTP ${l.publicStatus}.`; window.open(l.url, '_blank'); } catch (x) { a.textContent = x.message; } }; return [a, ' · ']; })))));
+  } catch (x) { box.textContent = x.message; }
+}
+let liveWs = null;
+async function startLive(status, list) {
+  try { liveWs && liveWs.close(); } catch {}
+  const c = await api('/api/cloud/public'); if (!c.url) { status.textContent = 'Realtime needs SUPABASE_ANON_KEY in app/.env.'; return; }
+  const ws = liveWs = new WebSocket(c.url.replace('https', 'wss') + '/realtime/v1/websocket?apikey=' + c.anon + '&vsn=1.0.0');
+  let beat;
+  ws.onopen = () => { ws.send(JSON.stringify({ topic: 'realtime:decoy-feed', event: 'phx_join', payload: { config: { broadcast: { self: false }, presence: { key: '' }, private: false } }, ref: '1', join_ref: '1' })); beat = setInterval(() => ws.readyState === 1 && ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(Date.now()) })), 25000); };
+  ws.onmessage = m => {
+    const j = JSON.parse(m.data);
+    if (j.event === 'phx_reply' && j.topic === 'realtime:decoy-feed') status.replaceChildren(h('b', { class: j.payload.status === 'ok' ? 'ok' : 'err' }, j.payload.status === 'ok' ? 'Connected. Waiting for scans…' : 'Could not join the channel.'));
+    if (j.event === 'broadcast' && j.payload?.event === 'scan-finished') { const p = j.payload.payload; list.prepend(h('div', { class: 'note' }, h('b', {}, p.decision), ` · ${p.kind} · ${p.findings} findings · ${new Date(p.at).toLocaleTimeString()}`)); }
+  };
+  ws.onclose = () => { clearInterval(beat); if (location.hash === '#/supabase' && liveWs === ws) status.textContent = 'Disconnected.'; };
 }
 async function route() {
-  clearTimeout(timer); const [, name, arg] = (location.hash || '#/').split('/');
+  clearTimeout(timer); if (liveWs && location.hash !== '#/supabase') { try { liveWs.close(); } catch {} liveWs = null; } const [, name, arg] = (location.hash || '#/').split('/');
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.r === (name || 'home') || (name === 'run' && a.dataset.r === 'history')));
   try { if (!name) await home(); else if (name === 'lab') await lab(); else if (name === 'apk') apkLab(); else if (name === 'files') filesLab(); else if (name === 'extension') await extPage(); else if (name === 'scams') await scamsPage(); else if (name === 'supabase') await supabasePage(); else if (name === 'history') await history(); else if (name === 'how') how(); else if (name === 'run') await runPage(arg); else await home(); }
   catch (e) { show(h('div', { class: 'err' }, e.message)); }
