@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Decoy settings</title><link rel="stylesheet" href="ui.css">
+<div class="wrap" style="width:560px;margin:24px auto"><h1>Decoy settings</h1><p class="s">This extension only looks at links you ask about (or click in gate mode) and files you download. It talks only to the Decoy app on your computer.</p>
+<h2>1. Connect to the Decoy app</h2>
+<p class="note">Start the app (<code>npm start</code>), open <b>http://127.0.0.1:4177/#/extension</b>, and copy the pairing code.</p>
+<input id="server" type="text" placeholder="http://127.0.0.1:4177"><div style="height:6px"></div><input id="token" type="password" placeholder="Pairing code">
+<div class="row"><button id="save">Save and test</button></div><div id="msg" class="note"></div>
+<h2>2. Consent</h2><label class="c"><input type="checkbox" id="consent"><span>I allow Decoy to open links I choose in its safe room. I will only check links I am allowed to check.</span></label>
+<h2>3. Downloads</h2><label class="c"><input type="checkbox" id="auto"><span>Check every download when it finishes</span></label>
+<label class="c"><input type="checkbox" id="notify"><span>Show a notification with the result</span></label>
+<div class="row"><button class="g" id="perm">Allow all sites (checks logged-in downloads)</button></div><p class="note">Optional. Without it, Decoy asks its own app to re-download the file, which fails for files behind a login.</p>
+<h2>4. Gate mode: sites to skip</h2><textarea id="allow" rows="3" placeholder="one site per line, e.g. mybank.com"></textarea><label class="c"><input type="checkbox" id="gate"><span>Gate mode on</span></label>
+<div class="row"><button id="save2">Save</button></div><div id="msg2" class="note"></div>
+<h2>Honest limits</h2><p class="note">Decoy is not a virus scanner. ALLOW means "these checks found nothing", never "safe". Files are checked for disguise, hidden programs, risky content and unusual structure; there is no signature database.</p></div>
+<script src="common.js"></script><script src="options.js"></script>

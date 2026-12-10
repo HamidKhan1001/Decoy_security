@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Decoy: Link and File Shield",
+  "version": "0.1.0",
+  "description": "Checks links in a disposable safe room before you open them, and checks files you download (pictures, audio, video, documents, apps). Limited to links and downloads.",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "permissions": ["contextMenus", "downloads", "storage", "notifications", "tabs"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "optional_host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js", "scripts": ["common.js", "background.js"] },
+  "content_scripts": [{ "matches": ["http://*/*", "https://*/*"], "js": ["content.js"], "run_at": "document_start" }],
+  "action": { "default_title": "Decoy", "default_popup": "popup.html", "default_icon": { "16": "icons/16.png", "32": "icons/32.png" } },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "browser_specific_settings": { "gecko": { "id": "decoy@hackathon.local", "strict_min_version": "121.0" } }
+}
