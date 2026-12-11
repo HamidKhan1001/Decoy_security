@@ -63,3 +63,23 @@ jobs:
       - run: cd extension && zip -qr ../Decoy-Extension.zip . -x '*.DS_Store'
       - uses: actions/upload-artifact@v4
         with: { name: Decoy-Extension, path: Decoy-Extension.zip }
+
+  docker:
+    name: Container (isolated run)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image and start it with the locked-down settings
+        run: |
+          docker compose build
+          docker compose up -d
+      - name: Wait until it answers
+        run: for i in $(seq 1 60); do curl -fs http://127.0.0.1:4177/api/ping && exit 0; sleep 2; done; docker compose logs; exit 1
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Scan one scam page and one honest page through the container
+        run: node app/test/docker-smoke.mjs "$(docker exec decoy cat /srv/decoy/data/keys/extension-token)"
+      - name: Show logs if it failed
+        if: failure()
+        run: docker compose logs --tail 80
