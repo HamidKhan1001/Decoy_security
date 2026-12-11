@@ -42,7 +42,7 @@ jobs:
       - name: Keep the result table
         if: always()
         run: cp "$RUNNER_TEMP/e2e-report.md" "$GITHUB_WORKSPACE/e2e-report.md" || echo "No report was written." > "$GITHUB_WORKSPACE/e2e-report.md"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: e2e-report, path: e2e-report.md }
 
@@ -61,5 +61,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cd extension && zip -qr ../Decoy-Extension.zip . -x '*.DS_Store'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: Decoy-Extension, path: Decoy-Extension.zip }
