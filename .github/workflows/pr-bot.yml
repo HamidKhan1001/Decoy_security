@@ -1,0 +1,37 @@
+name: PR bot
+# Runs after CI finishes and writes one sticky comment on the pull request with the results.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+permissions:
+  contents: read
+  pull-requests: write
+  actions: read
+
+jobs:
+  comment:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the e2e table
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { name: e2e-report, run-id: '${{ github.event.workflow_run.id }}', github-token: '${{ secrets.GITHUB_TOKEN }}' }
+      - name: Post or update the comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const run = context.payload.workflow_run;
+            const jobs = (await github.rest.actions.listJobsForWorkflowRun({ ...context.repo, run_id: run.id })).data.jobs;
+            const icon = c => ({ success: '✅', failure: '❌', cancelled: '⚪', skipped: '⚪' }[c] || '⏳');
+            const rows = jobs.map(j => `| ${icon(j.conclusion)} | ${j.name} | ${j.conclusion || j.status} |`).join('\n');
+            const table = fs.existsSync('e2e-report.md') ? fs.readFileSync('e2e-report.md', 'utf8') : '_No end-to-end table was produced._';
+            const body = `<!-- decoy-ci -->\n### Decoy CI for \`${run.head_sha.slice(0, 7)}\`\n\n| | Check | Result |\n|---|---|---|\n${rows}\n\n<details><summary>Lab page verdicts (real browser)</summary>\n\n${table}\n</details>\n\n[Full run](${run.html_url})\n\n_BLOCK must rest on observed evidence. A scam page that comes back ALLOW, or an honest page that comes back BLOCK, fails the build._`;
+            const prs = run.pull_requests.length ? run.pull_requests.map(p => p.number) : (await github.rest.repos.listPullRequestsAssociatedWithCommit({ ...context.repo, commit_sha: run.head_sha })).data.map(p => p.number);
+            for (const issue_number of prs) {
+              const existing = (await github.rest.issues.listComments({ ...context.repo, issue_number })).data.find(c => c.body?.includes('<!-- decoy-ci -->'));
+              if (existing) await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body });
+              else await github.rest.issues.createComment({ ...context.repo, issue_number, body });
+            }
