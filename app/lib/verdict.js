@@ -2,6 +2,7 @@
 // BLOCK is only allowed when the evidence is OBSERVED (the code below enforces this).
 import { registrable, IDP_DOMAINS, PAYMENT_DOMAINS, inList } from './domain.js';
 import { classifyHost } from './trackers.js';
+import { BRANDS } from './linkintel.js';
 
 const CRYPTO_ADDR = /^(bc1[a-z0-9]{20,70}|[13][a-km-zA-HJ-NP-Z1-9]{25,40}|0x[a-fA-F0-9]{40}|T[a-zA-Z0-9]{33})$/;
 const SCARE = /(your (computer|device|phone|system|browser) (is|has been|may be) (infected|compromised|hacked|at risk)|virus(es)? (detected|found)|call (now|us|support|toll)|microsoft (support|security)|do not (close|restart)|security alert|your (account|wallet) (is|has been) (suspended|locked|limited))/i;
@@ -86,7 +87,9 @@ export function evaluate({ link, dnsInfo, profiles, cloak }) {
     if (ev2('fullscreen').length) sc.push('tried to take over the whole screen');
     if ((p.stats?.push || 0) >= 5) sc.push(`added ${p.stats.push} fake history entries (back-button trap)`);
     if (p.events.some(e => e.kind === 'listener' && e.detail === 'beforeunload')) sc.push('tries to stop you leaving the page');
-    if (SCARE.test(p.text || '')) sc.push('text like "your device is infected / call support"');
+    // A big company's own site talks about "support" and "security alerts" all the time. The words alone mean nothing there.
+    let onOfficialSite = false; try { const reg = registrable(new URL(p.finalUrl).hostname); onOfficialSite = Object.values(BRANDS).some(d => d.includes(reg)); } catch {}
+    if (!onOfficialSite && SCARE.test(p.text || '')) sc.push('text like "your device is infected / call support"');
     if (ev2('notifications').some(e => !e.act)) sc.push('asks to send notifications immediately');
     if (sc.length >= 2) add({ rule: 'SCAREWARE', severity: 'warn', level: 'inferred', profile: p.profile, title: 'Looks like a scare / tech-support scam page', detail: `${who}: ${sc.join('; ')}. A combination of these is typical of scam pages.`, evidence: ev2('dialog').concat(ev2('fullscreen')).slice(0, 3).map(e => ({ kind: 'browser-hook', ref: e.kind, t: e.t })).concat([{ kind: 'page-text', ref: short(p.text) }]) });
     else if (ev2('notifications').some(e => !e.act)) add({ rule: 'NOTIF-ONLOAD', severity: 'info', level: 'observed', profile: p.profile, title: 'The page asks to send notifications as soon as it opens', detail: 'Notification spam is a common abuse.', evidence: [{ kind: 'browser-hook', ref: 'Notification.requestPermission' }] });
