@@ -43,6 +43,8 @@ npm start
 Open **http://127.0.0.1:4177**, paste a link and press Check. No account and no keys are needed for this.
 If Chrome is not installed, run `npx playwright install chromium` once.
 
+**Safer: run it in a container instead** (needs Docker): `docker compose up --build`, then open http://127.0.0.1:4177.
+
 **Safe links to try** (harmless pages built into the app, use `localhost` not `127.0.0.1`):
 
 | Link | Expect |
@@ -70,6 +72,16 @@ Copy `app/.env.example` to `app/.env` and fill in only what you want.
 |---|---|
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_KEY` | Reports saved to Supabase, evidence in Storage, live feed (Realtime). Schema: `supabase/supabase/migrations/` |
 | `OPENAI_API_KEY` | Plain-words explanation after each check |
+
+## Honest limits (read this first)
+
+| Question | Straight answer |
+|---|---|
+| **Is it safe to open scam pages on my computer?** | The page's JavaScript runs in a throwaway Chrome, blocked from private networks, but it is still your machine. For stronger isolation run it in a container: `docker compose up --build` (read-only filesystem, no extra privileges, port open to this computer only). CI builds and tests that container on every change. |
+| **What if the scam detects the bot and hides?** | We cannot see what it hides. The result is a weak ALLOW or UNSURE, never a promise. Every sandbox has this limit. |
+| **How accurate is it?** | Not measured at scale. The 11 lab pages are ours. As a small real-world check, `node app/test/benign.mjs` scanned 40 well-known honest sites: 39 ALLOW, 1 WARN (microsoft.com, a scareware wording guess, now fixed), 0 BLOCK. That is a sample, not an accuracy claim. We have not measured how many real scams it misses. |
+| **Are the ClickFix and QR checks a signature database?** | No. They are observed behaviour (a command copied to the clipboard, a link read from a QR) plus plain rules. A new trick will not be caught until a rule exists. |
+| **What is missing?** | Supabase Auth and Edge Functions are not built. It runs on your computer, not as a hosted service. Windows steps are untested. |
 
 ## Tests
 
