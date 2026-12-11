@@ -208,4 +208,4 @@ app.get('/api/info', (req, res) => res.json({ port: PORT, trackerCount, trackerN
 emulatorRoutes(app, { runs, save, newId, DATA, runFile });
 app.use(express.static(path.join(__dirname, 'public')));
 app.use((err, req, res, next) => res.status(400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'File is too large (limit 250 MB).' : String(err.message || err) }));
-app.listen(PORT, '127.0.0.1', () => { console.log(`Lab running → http://127.0.0.1:${PORT}`); getBrowser().catch(() => {}); });
+app.listen(PORT, process.env.HOST || '127.0.0.1', () => { console.log(`Lab running → http://127.0.0.1:${PORT}`); getBrowser().catch(() => {}); });
