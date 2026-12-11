@@ -1,0 +1,16 @@
+# Isolated run: no extra privileges, read-only filesystem, only port 4177 reachable and only from this computer.
+services:
+  decoy:
+    build: .
+    container_name: decoy
+    ports: ["127.0.0.1:4177:4177"]
+    env_file: [{ path: app/.env, required: false }]   # optional: Supabase / OpenAI keys
+    volumes: ["decoy-data:/srv/decoy/data"]
+    read_only: true
+    tmpfs: ["/tmp:size=512m", "/home/pwuser:size=256m,uid=1000,gid=1000"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    shm_size: "1gb"
+    restart: unless-stopped
+volumes:
+  decoy-data:
