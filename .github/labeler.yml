@@ -1,0 +1,6 @@
+extension: ['extension/**']
+app: ['app/lib/**', 'app/server.js', 'app/public/**']
+tests: ['app/test/**']
+supabase: ['supabase/**', 'app/lib/cloud.js']
+ci: ['.github/**']
+docs: ['**/*.md']
