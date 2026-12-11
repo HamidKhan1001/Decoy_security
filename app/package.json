@@ -5,7 +5,8 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "start": "node server.js",
-    "demo": "node demo/run-demo.mjs"
+    "demo": "node demo/run-demo.mjs",
+    "test:e2e": "node --test --test-concurrency=1 test/e2e/*.e2e.js"
   },
   "keywords": [
     "phishing",
