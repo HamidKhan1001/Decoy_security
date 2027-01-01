@@ -18,8 +18,8 @@ jobs:
       matrix: { node: [22, 24] }
     defaults: { run: { working-directory: app } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: '${{ matrix.node }}', cache: npm, cache-dependency-path: app/package-lock.json }
       - run: npm ci
       - name: Syntax check every JavaScript file
@@ -32,8 +32,8 @@ jobs:
     timeout-minutes: 20
     defaults: { run: { working-directory: app } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm, cache-dependency-path: app/package-lock.json }
       - run: npm ci
       - run: npx playwright install --with-deps chromium
@@ -42,7 +42,7 @@ jobs:
       - name: Keep the result table
         if: always()
         run: cp "$RUNNER_TEMP/e2e-report.md" "$GITHUB_WORKSPACE/e2e-report.md" || echo "No report was written." > "$GITHUB_WORKSPACE/e2e-report.md"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: e2e-report, path: e2e-report.md }
 
@@ -50,18 +50,18 @@ jobs:
     name: Secret scan
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@v3
         env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
 
   extension:
     name: Package the extension
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: cd extension && zip -qr ../Decoy-Extension.zip . -x '*.DS_Store'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: Decoy-Extension, path: Decoy-Extension.zip }
 
   docker:
@@ -69,14 +69,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build the image and start it with the locked-down settings
         run: |
           docker compose build
           docker compose up -d
       - name: Wait until it answers
         run: for i in $(seq 1 60); do curl -fs http://127.0.0.1:4177/api/ping && exit 0; sleep 2; done; docker compose logs; exit 1
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - name: Scan one scam page and one honest page through the container
         run: node app/test/docker-smoke.mjs "$(docker exec decoy cat /srv/decoy/data/keys/extension-token)"
